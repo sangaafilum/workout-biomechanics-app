@@ -12,18 +12,18 @@ class HealthSnapshot {
   });
 }
 
-/// Сервис синхронизации с Google Health Connect (Android) и Apple HealthKit (iOS)
+///       Google Health Connect (Android)   Apple HealthKit (iOS)
 class HealthSyncService {
   static Future<HealthSnapshot> fetchToday() async {
     if (kIsWeb) {
-      // На Web нативные датчики недоступны — возвращаем безопасный дефолт
+      //   Web              
       return const HealthSnapshot(
         stepsToday: 0,
         activeCaloriesToday: 0,
         sleepHoursLastNight: 7.5,
       );
     }
-    // На Android/iOS здесь вызывается пакет `health` после выдачи разрешений
+    //   Android/iOS       `health`      
     return const HealthSnapshot(
       stepsToday: 0,
       activeCaloriesToday: 0,

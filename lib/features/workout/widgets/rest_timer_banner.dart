@@ -32,11 +32,11 @@ class RestTimerBanner extends StatelessWidget {
       margin: const EdgeInsets.all(12),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF161922),
+        color: const Color(0xFF16181D),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF29B6F6), width: 1.5),
+        border: Border.all(color: const Color(0xFFA78BFA), width: 1.5),
         boxShadow: [
-          BoxShadow(color: const Color(0xFF29B6F6).withValues(alpha: 0.2), blurRadius: 12),
+          BoxShadow(color: const Color(0xFFA78BFA).withValues(alpha: 0.2), blurRadius: 12),
         ],
       ),
       child: Row(
@@ -51,7 +51,7 @@ class RestTimerBanner extends StatelessWidget {
                   value: progress,
                   strokeWidth: 4,
                   backgroundColor: Colors.grey[800],
-                  color: const Color(0xFF29B6F6),
+                  color: const Color(0xFFA78BFA),
                 ),
                 Text(
                   _format(remainingSeconds),
@@ -70,8 +70,8 @@ class RestTimerBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Smart Rest Timer', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF29B6F6))),
-                Text('Take 2–3 sips of water (~100 ml)', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                Text('Smart Rest Timer', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFA78BFA))),
+                Text('Take 2 3 sips of water (~100 ml)', style: TextStyle(fontSize: 11, color: Colors.grey)),
               ],
             ),
           ),
@@ -98,3 +98,4 @@ class RestTimerBanner extends StatelessWidget {
     );
   }
 }
+

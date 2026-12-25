@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/presentation/theme/app_theme.dart';
+import '../../core/presentation/widgets/premium_card.dart';
 import '../../core/state/app_state.dart';
 import '../workout/biomechanics_diagram.dart';
 
@@ -63,8 +64,8 @@ class ProgressScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _TonnageStat('Today', '${todayTonnage.round()} kg', AppTheme.primaryColor),
-                _TonnageStat('7 Days', '${weekTonnage.round()} kg', const Color(0xFF29B6F6)),
-                _TonnageStat('All-Time', '${allTimeTonnage.round()} kg', const Color(0xFFFFAB00)),
+                _TonnageStat('7 Days', '${weekTonnage.round()} kg', const Color(0xFFA78BFA)),
+                _TonnageStat('All-Time', '${allTimeTonnage.round()} kg', const Color(0xFF8B5CF6)),
               ],
             ),
           ],
@@ -110,67 +111,74 @@ class ProgressScreen extends StatelessWidget {
   }
 
   Widget _buildMuscleHeatmapCard(Map<String, double> load) {
-    final topMuscle = load.entries.isEmpty
-        ? 'chest'
-        : (load.entries.reduce((a, b) => a.value >= b.value ? a : b)).key;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Weekly Muscle Heatmap & Recovery',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            BiomechanicsDiagram(
-              muscleGroup: topMuscle,
-              forceVector: 'Weekly peak load',
-            ),
-            const SizedBox(height: 14),
-            ...load.entries.map((entry) {
-              final percent = (entry.value * 100).round();
-              final Color color;
-              final String status;
-              if (entry.value < 0.4) {
-                color = AppTheme.primaryColor;
-                status = 'Ready';
-              } else if (entry.value < 0.8) {
-                color = const Color(0xFFFFAB00);
-                status = 'Adapting';
-              } else {
-                color = const Color(0xFFFF3B30);
-                status = 'Recovering (~24h)';
-              }
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w500)),
-                        Text('$percent% • $status', style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12)),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    LinearProgressIndicator(
-                      value: entry.value,
-                      backgroundColor: Colors.grey[800],
-                      color: color,
-                      minHeight: 6,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ],
+    return PremiumGlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Body Recovery & Muscle Load (8 Groups)',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 90,
+                height: 190,
+                child: BiomechanicsDiagram(
+                  muscleGroup: 'chest',
+                  forceVector: '',
+                  compactSilhouetteOnly: true,
                 ),
-              );
-            }),
-          ],
-        ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  children: load.entries.map((entry) {
+                    final percent = (entry.value * 100).round();
+                    final Color color;
+                    final String status;
+                    if (entry.value <= 0.35) {
+                      color = AppTheme.primaryColor;
+                      status = 'Ready';
+                    } else if (entry.value <= 0.75) {
+                      color = const Color(0xFFFF9F0A);
+                      status = 'Recovering';
+                    } else {
+                      color = const Color(0xFFFA114F);
+                      status = 'Rest Needed';
+                    }
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(entry.key, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+                              Text('$percent%   $status', style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 11)),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          LinearProgressIndicator(
+                            value: entry.value,
+                            backgroundColor: Colors.grey[800],
+                            color: color,
+                            minHeight: 5,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -199,7 +207,7 @@ class ProgressScreen extends StatelessWidget {
                     children: [
                       Expanded(child: Text(s.exerciseName, overflow: TextOverflow.ellipsis)),
                       Text(
-                        '${s.weightKg} kg × ${s.reps}',
+                        '${s.weightKg} kg   ${s.reps}',
                         style: const TextStyle(color: AppTheme.primaryColor, fontWeight: FontWeight.bold),
                       ),
                     ],
@@ -239,3 +247,4 @@ class _TonnageStat extends StatelessWidget {
     );
   }
 }
+

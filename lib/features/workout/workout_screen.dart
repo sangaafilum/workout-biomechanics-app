@@ -82,7 +82,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   (alt) => ListTile(
                     leading: const Icon(Icons.swap_horiz_rounded, color: AppTheme.primaryColor),
                     title: Text(alt.name),
-                    subtitle: Text('${alt.muscleGroup} • ${alt.equipment.join(", ")}'),
+                    subtitle: Text('${alt.muscleGroup}   ${alt.equipment.join(", ")}'),
                     onTap: () => Navigator.pop(context),
                   ),
                 ),
@@ -99,7 +99,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0D0F14),
+        backgroundColor: const Color(0xFF0B0C0E),
         title: Text('Exercise Library (${_allExercises.length})'),
         actions: [
           Padding(
@@ -153,7 +153,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               return Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: ChoiceChip(
-                  label: Text('${days[idx]}${active ? " •" : ""}'),
+                  label: Text('${days[idx]}${active ? "  " : ""}'),
                   selected: selected,
                   selectedColor: AppTheme.primaryColor.withValues(alpha: 0.25),
                   onSelected: (_) => setState(() => _selectedDayIndex = idx),
@@ -172,7 +172,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Text(
-              '🔔 Reminder: Workout scheduled for tomorrow! Prepare your gear & water.',
+              '  Reminder: Workout scheduled for tomorrow! Prepare your gear & water.',
               style: TextStyle(color: AppTheme.secondaryColor, fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ),
@@ -192,13 +192,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               children: [
                 Text(plan.splitTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.primaryColor)),
                 const SizedBox(height: 8),
-                Text('Schedule: Mon • Wed • Fri (Auto-shifts if missed)', style: TextStyle(color: Colors.grey[300], fontSize: 13)),
+                Text('Schedule: Mon   Wed   Fri (Auto-shifts if missed)', style: TextStyle(color: Colors.grey[300], fontSize: 13)),
                 const SizedBox(height: 6),
                 Row(
                   children: [
                     const Icon(Icons.timer_outlined, size: 16, color: AppTheme.secondaryColor),
                     const SizedBox(width: 4),
-                    Text('~${plan.estimatedMinutes} min  •  ', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text('~${plan.estimatedMinutes} min     ', style: const TextStyle(fontWeight: FontWeight.w600)),
                     const Icon(Icons.water_drop_outlined, size: 16, color: Colors.lightBlueAccent),
                     const SizedBox(width: 4),
                     Text('${plan.hydrationMl} ml water', style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -214,7 +214,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             margin: const EdgeInsets.only(bottom: 10),
             child: ListTile(
               title: Text(p.exercise.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text('${p.sets} sets × ${p.reps} reps • Rest ${p.restSeconds}s'),
+              subtitle: Text('${p.sets} sets   ${p.reps} reps   Rest ${p.restSeconds}s'),
               trailing: FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: AppTheme.primaryColor, foregroundColor: Colors.black),
                 onPressed: () {
@@ -263,7 +263,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Selected: ${_customSelectedIds.length} exercises • ~$estMinutes min • $estWater ml water',
+                  'Selected: ${_customSelectedIds.length} exercises   ~$estMinutes min   $estWater ml water',
                   style: const TextStyle(color: AppTheme.secondaryColor, fontWeight: FontWeight.w600, fontSize: 13),
                 ),
                 const SizedBox(height: 10),
@@ -314,7 +314,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             value: checked,
             activeColor: AppTheme.primaryColor,
             title: Text(ex.name),
-            subtitle: Text('${ex.muscleGroup} • ${ex.equipment.join(", ")}'),
+            subtitle: Text('${ex.muscleGroup}   ${ex.equipment.join(", ")}'),
             onChanged: (val) {
               setState(() {
                 if (val == true) {
@@ -361,7 +361,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Text(
-                '⚠️ Deload Active: Volume reduced by 20% based on your recovery check-in.',
+                '  Deload Active: Volume reduced by 20% based on your recovery check-in.',
                 style: TextStyle(color: AppTheme.accentOrange, fontSize: 12, fontWeight: FontWeight.w600),
               ),
             ),
@@ -399,7 +399,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Mistakes: ${ex.commonMistakes.join(" • ")}',
+                          'Mistakes: ${ex.commonMistakes.join("   ")}',
                           style: const TextStyle(color: AppTheme.accentOrange, fontSize: 13),
                         ),
                         const SizedBox(height: 8),
@@ -461,3 +461,4 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       );
   }
 }
+

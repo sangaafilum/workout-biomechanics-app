@@ -1,13 +1,13 @@
-/// Локальная модель продукта для «Конструктора из холодильника» и КБЖУ
+///                  
 class FoodItem {
   final String id;
   final String name;
-  final String category; // 'Белок', 'Углеводы', 'Жиры', 'Овощи'
+  final String category; // ' ', ' ', ' ', ' '
   final double caloriesPer100g;
   final double proteinPer100g;
   final double carbsPer100g;
   final double fatPer100g;
-  final List<String> substituteIds; // Умные замены («не люблю гречку»)
+  final List<String> substituteIds; //     (     )
 
   const FoodItem({
     required this.id,
@@ -26,7 +26,7 @@ class LocalFoodDataSource {
     FoodItem(
       id: 'chicken_breast',
       name: 'Chicken Breast',
-      category: 'Белок',
+      category: ' ',
       caloriesPer100g: 113,
       proteinPer100g: 23.6,
       carbsPer100g: 0.0,
@@ -36,7 +36,7 @@ class LocalFoodDataSource {
     FoodItem(
       id: 'turkey_breast',
       name: 'Turkey Fillet',
-      category: 'Белок',
+      category: ' ',
       caloriesPer100g: 104,
       proteinPer100g: 21.6,
       carbsPer100g: 0.5,
@@ -46,7 +46,7 @@ class LocalFoodDataSource {
     FoodItem(
       id: 'eggs',
       name: 'Whole Eggs',
-      category: 'Белок',
+      category: ' ',
       caloriesPer100g: 155,
       proteinPer100g: 12.6,
       carbsPer100g: 0.7,
@@ -56,7 +56,7 @@ class LocalFoodDataSource {
     FoodItem(
       id: 'cottage_cheese',
       name: 'Cottage Cheese 5%',
-      category: 'Белок',
+      category: ' ',
       caloriesPer100g: 121,
       proteinPer100g: 17.2,
       carbsPer100g: 1.8,
@@ -66,7 +66,7 @@ class LocalFoodDataSource {
     FoodItem(
       id: 'buckwheat',
       name: 'Buckwheat (dry)',
-      category: 'Углеводы',
+      category: ' ',
       caloriesPer100g: 330,
       proteinPer100g: 12.6,
       carbsPer100g: 62.0,
@@ -76,7 +76,7 @@ class LocalFoodDataSource {
     FoodItem(
       id: 'rice',
       name: 'Rice (dry)',
-      category: 'Углеводы',
+      category: ' ',
       caloriesPer100g: 344,
       proteinPer100g: 6.7,
       carbsPer100g: 78.9,
@@ -86,7 +86,7 @@ class LocalFoodDataSource {
     FoodItem(
       id: 'oatmeal',
       name: 'Oatmeal (dry)',
-      category: 'Углеводы',
+      category: ' ',
       caloriesPer100g: 352,
       proteinPer100g: 12.3,
       carbsPer100g: 59.5,
@@ -96,7 +96,7 @@ class LocalFoodDataSource {
     FoodItem(
       id: 'pasta',
       name: 'Durum Pasta',
-      category: 'Углеводы',
+      category: ' ',
       caloriesPer100g: 350,
       proteinPer100g: 12.0,
       carbsPer100g: 71.0,
@@ -106,7 +106,7 @@ class LocalFoodDataSource {
     FoodItem(
       id: 'olive_oil',
       name: 'Olive Oil',
-      category: 'Жиры',
+      category: ' ',
       caloriesPer100g: 884,
       proteinPer100g: 0,
       carbsPer100g: 0,
@@ -115,7 +115,7 @@ class LocalFoodDataSource {
     FoodItem(
       id: 'vegetables_mix',
       name: 'Fresh Vegetables',
-      category: 'Овощи',
+      category: ' ',
       caloriesPer100g: 25,
       proteinPer100g: 1.2,
       carbsPer100g: 4.5,

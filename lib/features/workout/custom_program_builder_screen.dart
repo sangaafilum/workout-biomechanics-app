@@ -111,9 +111,9 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
         .toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F14),
+      backgroundColor: const Color(0xFF0B0C0E),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0D0F14),
+        backgroundColor: const Color(0xFF0B0C0E),
         title: const Text('Custom Program Builder'),
       ),
       body: Column(
@@ -145,7 +145,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                         child: ChoiceChip(
                           label: Text(tag, style: const TextStyle(fontSize: 12)),
                           selected: selected,
-                          selectedColor: const Color(0xFF29B6F6).withValues(alpha: 0.25),
+                          selectedColor: const Color(0xFFA78BFA).withValues(alpha: 0.25),
                           onSelected: (_) => setState(() => _selectedEquipmentTag = tag),
                         ),
                       );
@@ -173,7 +173,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF161922),
+                          color: const Color(0xFF16181D),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: const Color(0xFF252A37)),
                         ),
@@ -219,7 +219,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                               contentPadding: EdgeInsets.zero,
                               title: const Text('Superset with next (15s transition)', style: TextStyle(fontSize: 12)),
                               value: cfg.supersetWithNext,
-                              activeColor: const Color(0xFF29B6F6),
+                              activeColor: const Color(0xFFA78BFA),
                               onChanged: (v) => setState(() => cfg.supersetWithNext = v),
                             ),
                           ],
@@ -249,7 +249,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                         child: ChoiceChip(
                           label: Text(tag, style: const TextStyle(fontSize: 12)),
                           selected: selected,
-                          selectedColor: const Color(0xFF29B6F6).withValues(alpha: 0.25),
+                          selectedColor: const Color(0xFFA78BFA).withValues(alpha: 0.25),
                           onSelected: (_) => setState(() => _selectedEquipmentTag = tag),
                         ),
                       );
@@ -289,7 +289,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                         child: ChoiceChip(
                           label: Text(tag, style: const TextStyle(fontSize: 12)),
                           selected: selected,
-                          selectedColor: const Color(0xFF29B6F6).withValues(alpha: 0.25),
+                          selectedColor: const Color(0xFFA78BFA).withValues(alpha: 0.25),
                           onSelected: (_) => setState(() => _selectedEquipmentTag = tag),
                         ),
                       );
@@ -309,7 +309,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                           )
                         : const Icon(Icons.fitness_center_rounded),
                     title: Text(ex.name),
-                    subtitle: Text('${ex.muscleGroup} • ${ex.equipment.join(", ")}'),
+                    subtitle: Text('${ex.muscleGroup}   ${ex.equipment.join(", ")}'),
                     trailing: IconButton(
                       icon: Icon(
                         isAdded ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded,
@@ -369,18 +369,18 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: const BoxDecoration(
-        color: Color(0xFF161922),
+        color: Color(0xFF16181D),
         border: Border(bottom: BorderSide(color: Color(0xFF252A37))),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _CalcStat(label: 'Time', value: '~$_estimatedMinutes min', color: const Color(0xFF29B6F6)),
-          _CalcStat(label: 'Water', value: '$_recommendedWaterMl ml', color: const Color(0xFF29B6F6)),
+          _CalcStat(label: 'Time', value: '~$_estimatedMinutes min', color: const Color(0xFFA78BFA)),
+          _CalcStat(label: 'Water', value: '$_recommendedWaterMl ml', color: const Color(0xFFA78BFA)),
           _CalcStat(
             label: overtraining ? 'Volume (High!)' : 'Volume',
             value: '$_totalSets sets',
-            color: overtraining ? const Color(0xFFFFAB00) : AppTheme.primaryColor,
+            color: overtraining ? const Color(0xFF8B5CF6) : AppTheme.primaryColor,
           ),
         ],
       ),
@@ -413,3 +413,4 @@ class _CalcStat extends StatelessWidget {
     );
   }
 }
+

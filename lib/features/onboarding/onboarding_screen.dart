@@ -26,7 +26,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   double get _targetCalories {
-    final tdee = _bmr * 1.55; // умеренная активность
+    final tdee = _bmr * 1.55; //    
     switch (_goal) {
       case 'hypertrophy':
         return tdee + 250;
@@ -43,7 +43,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isRu ? 'Настройка профиля' : 'Profile Setup'),
+        title: Text(isRu ? '   ' : 'Profile Setup'),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -61,41 +61,41 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _buildSectionTitle(isRu ? '1. Пол' : '1. Gender'),
+          _buildSectionTitle(isRu ? '1.  ' : '1. Gender'),
           SegmentedButton<String>(
             segments: [
-              ButtonSegment(value: 'male', label: Text(isRu ? 'Мужской' : 'Male')),
-              ButtonSegment(value: 'female', label: Text(isRu ? 'Женский' : 'Female')),
+              ButtonSegment(value: 'male', label: Text(isRu ? ' ' : 'Male')),
+              ButtonSegment(value: 'female', label: Text(isRu ? ' ' : 'Female')),
             ],
             selected: {_gender},
             onSelectionChanged: (v) => setState(() => _gender = v.first),
           ),
           const SizedBox(height: 16),
-          _buildSectionTitle(isRu ? '2. Где занимаетесь?' : '2. Training Location'),
+          _buildSectionTitle(isRu ? '2.    ?' : '2. Training Location'),
           SegmentedButton<String>(
             segments: [
-              ButtonSegment(value: 'gym', label: Text(isRu ? 'Спортзал' : 'Gym')),
-              ButtonSegment(value: 'home', label: Text(isRu ? 'Дома' : 'Home')),
+              ButtonSegment(value: 'gym', label: Text(isRu ? ' ' : 'Gym')),
+              ButtonSegment(value: 'home', label: Text(isRu ? ' ' : 'Home')),
             ],
             selected: {_location},
             onSelectionChanged: (v) => setState(() => _location = v.first),
           ),
           const SizedBox(height: 16),
-          _buildSectionTitle(isRu ? '3. Главная цель' : '3. Primary Goal'),
+          _buildSectionTitle(isRu ? '3.    ' : '3. Primary Goal'),
           SegmentedButton<String>(
             segments: [
-              ButtonSegment(value: 'hypertrophy', label: Text(isRu ? 'Накачка' : 'Muscle')),
-              ButtonSegment(value: 'fatLoss', label: Text(isRu ? 'Похудение' : 'Fat Loss')),
-              ButtonSegment(value: 'balance', label: Text(isRu ? 'Баланс' : 'Balance')),
+              ButtonSegment(value: 'hypertrophy', label: Text(isRu ? ' ' : 'Muscle')),
+              ButtonSegment(value: 'fatLoss', label: Text(isRu ? ' ' : 'Fat Loss')),
+              ButtonSegment(value: 'balance', label: Text(isRu ? ' ' : 'Balance')),
             ],
             selected: {_goal},
             onSelectionChanged: (v) => setState(() => _goal = v.first),
           ),
           const SizedBox(height: 20),
-          _buildSectionTitle(isRu ? '4. Параметры тела' : '4. Body Metrics'),
-          _buildSlider(isRu ? 'Возраст' : 'Age', _age, 16, 70, (v) => setState(() => _age = v)),
-          _buildSlider(isRu ? 'Рост (см)' : 'Height (cm)', _heightCm, 140, 210, (v) => setState(() => _heightCm = v)),
-          _buildSlider(isRu ? 'Вес (кг)' : 'Weight (kg)', _weightKg, 40, 150, (v) => setState(() => _weightKg = v)),
+          _buildSectionTitle(isRu ? '4.    ' : '4. Body Metrics'),
+          _buildSlider(isRu ? ' ' : 'Age', _age, 16, 70, (v) => setState(() => _age = v)),
+          _buildSlider(isRu ? '  ( )' : 'Height (cm)', _heightCm, 140, 210, (v) => setState(() => _heightCm = v)),
+          _buildSlider(isRu ? '  ( )' : 'Weight (kg)', _weightKg, 40, 150, (v) => setState(() => _weightKg = v)),
           const SizedBox(height: 16),
           Card(
             color: AppTheme.primaryColor.withOpacity(0.15),
@@ -104,12 +104,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: Column(
                 children: [
                   Text(
-                    isRu ? 'Ваша норма на день' : 'Your Daily Target',
+                    isRu ? '       ' : 'Your Daily Target',
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '${_targetCalories.round()} ${isRu ? 'ккал' : 'kcal'}',
+                    '${_targetCalories.round()} ${isRu ? ' ' : 'kcal'}',
                     style: const TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
@@ -117,7 +117,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                   ),
                   Text(
-                    'BMR: ${_bmr.round()} ${isRu ? 'ккал' : 'kcal'}',
+                    'BMR: ${_bmr.round()} ${isRu ? ' ' : 'kcal'}',
                     style: TextStyle(color: Colors.grey[400], fontSize: 12),
                   ),
                 ],
@@ -146,7 +146,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               );
             },
             child: Text(
-              isRu ? 'Начать тренировки' : 'Start Training',
+              isRu ? '   ' : 'Start Training',
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
           ),

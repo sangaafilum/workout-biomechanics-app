@@ -33,7 +33,7 @@ class WorkoutCalendarStrip extends StatelessWidget {
               icon: const Icon(Icons.chevron_left_rounded),
             ),
             Text(
-              'Block ${(weekNumber - 1) ~/ 8 + 1} • Week $weekNumber / 104',
+              'Block ${(weekNumber - 1) ~/ 8 + 1}   Week $weekNumber / 104',
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 color: AppTheme.primaryColor,
@@ -64,7 +64,7 @@ class WorkoutCalendarStrip extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppTheme.primaryColor.withValues(alpha: 0.15)
-                        : const Color(0xFF161922),
+                        : const Color(0xFF16181D),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: isSelected ? AppTheme.primaryColor : const Color(0xFF252A37),
@@ -90,7 +90,7 @@ class WorkoutCalendarStrip extends StatelessWidget {
                           shape: BoxShape.circle,
                           color: isDone
                               ? AppTheme.primaryColor
-                              : (isTraining ? const Color(0xFF29B6F6) : Colors.grey[700]),
+                              : (isTraining ? const Color(0xFFA78BFA) : Colors.grey[700]),
                         ),
                       ),
                     ],
@@ -104,3 +104,4 @@ class WorkoutCalendarStrip extends StatelessWidget {
     );
   }
 }
+

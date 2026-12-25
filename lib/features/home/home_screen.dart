@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/presentation/theme/app_theme.dart';
 import '../../core/state/app_state.dart';
@@ -25,7 +26,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final state = AppState.instance;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('BioFit • Today'),
+            title: const Text('BioFit   Today'),
             actions: [
               IconButton(
                 icon: const Icon(Icons.tune_rounded),
@@ -102,12 +103,12 @@ class _HomeScreenState extends State<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Mode: $locLabel • $goalLabel',
+                  'Mode: $locLabel   $goalLabel',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${state.weightKg.round()} kg • ${state.heightCm.round()} cm • BMR ${state.bmr.round()} (Rest)',
+                  '${state.weightKg.round()} kg   ${state.heightCm.round()} cm   BMR ${state.bmr.round()} (Rest)',
                   style: TextStyle(color: Colors.grey[300], fontSize: 13),
                 ),
               ],
@@ -126,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF161922),
+      backgroundColor: const Color(0xFF16181D),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModal) => Padding(
           padding: const EdgeInsets.all(20),
@@ -197,33 +198,68 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildDailyMacrosCard(BuildContext context, AppState state) {
-    final kcalProgress = state.targetCalories > 0
+    final calProg = state.targetCalories > 0
         ? (state.consumedCaloriesToday / state.targetCalories).clamp(0.0, 1.0)
         : 0.0;
+    final protProg = state.targetProteinG > 0
+        ? (state.consumedProteinToday / state.targetProteinG).clamp(0.0, 1.0)
+        : 0.0;
+    final readinessScore = (((_sleepQuality * 20) + ((6 - _muscleSoreness) * 15) + ((6 - _stressLevel) * 15)) / 2.5)
+        .round()
+        .clamp(35, 100);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Daily Nutrition (${state.consumedCaloriesToday} / ${state.targetCalories.round()} kcal)',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFF14161D),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFF222530)),
+          ),
+          child: Text(
+            'BIO-READINESS SCORE   $readinessScore%   ${_needsDeload ? "DELOAD" : "OPTIMAL"}',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.0,
+              color: _needsDeload ? const Color(0xFFFF4D6D) : const Color(0xFFA78BFA),
             ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _MacroRing(label: 'Kcal', value: '${state.targetCalories.round()}', progress: kcalProgress, color: AppTheme.primaryColor),
-                _MacroRing(label: 'Protein', value: '${state.targetProteinG}g', progress: kcalProgress, color: AppTheme.secondaryColor),
-                _MacroRing(label: 'Fat', value: '${state.targetFatG}g', progress: kcalProgress, color: AppTheme.accentOrange),
-                _MacroRing(label: 'Carbs', value: '${state.targetCarbsG}g', progress: kcalProgress, color: Colors.purpleAccent),
-              ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _TelemetryCard(
+                label: 'CALORIES',
+                value: '${state.consumedCaloriesToday} / ${state.targetCalories.round()}',
+                progress: calProg,
+                color: const Color(0xFFFF4D6D),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _TelemetryCard(
+                label: 'PROTEIN',
+                value: '${state.consumedProteinToday} / ${state.targetProteinG}g',
+                progress: protProg,
+                color: const Color(0xFFA78BFA),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _TelemetryCard(
+                label: 'HYDRATION',
+                value: '1500 / ${state.dailyWaterTargetMl}',
+                progress: 0.65,
+                color: const Color(0xFF00E5C3),
+              ),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 
@@ -271,8 +307,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               child: Text(
                 _needsDeload
-                    ? '⚠️ Low recovery detected. Workout volume reduced by 20% (Deload).'
-                    : '✅ Recovery is optimal. Train with full progression.',
+                    ? '  Low recovery detected. Workout volume reduced by 20% (Deload).'
+                    : '  Recovery is optimal. Train with full progression.',
                 style: TextStyle(
                   color: _needsDeload ? AppTheme.accentOrange : AppTheme.primaryColor,
                   fontWeight: FontWeight.w600,
@@ -303,6 +339,135 @@ class _HomeScreenState extends State<HomeScreen> {
       ],
     );
   }
+}
+
+class _TelemetryCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final double progress;
+  final Color color;
+
+  const _TelemetryCard({
+    required this.label,
+    required this.value,
+    required this.progress,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF14161D),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFF222530)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.0, color: Color(0xFF8E93A4)),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFFF4F5F7),
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 6,
+              backgroundColor: const Color(0xFF1C1F2A),
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RingStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _RingStat(this.label, this.value, this.color);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey[400])),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            color: color,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AppleRingsPainter extends CustomPainter {
+  final double outerProgress;
+  final double middleProgress;
+  final double innerProgress;
+
+  _AppleRingsPainter({
+    required this.outerProgress,
+    required this.middleProgress,
+    required this.innerProgress,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    _drawRing(canvas, center, size.width / 2 - 6, outerProgress, const Color(0xFFFA114F));
+    _drawRing(canvas, center, size.width / 2 - 20, middleProgress, const Color(0xFFA78BFA));
+    _drawRing(canvas, center, size.width / 2 - 34, innerProgress, const Color(0xFF00D4FF));
+  }
+
+  void _drawRing(Canvas canvas, Offset center, double radius, double progress, Color color) {
+    final bgPaint = Paint()
+      ..color = color.withValues(alpha: 0.18)
+      ..strokeWidth = 10
+      ..style = PaintingStyle.stroke;
+    final fgPaint = Paint()
+      ..color = color
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    canvas.drawCircle(center, radius, bgPaint);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      2 * math.pi * progress.clamp(0.02, 1.0),
+      false,
+      fgPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _AppleRingsPainter old) =>
+      old.outerProgress != outerProgress || old.middleProgress != middleProgress;
 }
 
 class _MacroRing extends StatelessWidget {
@@ -344,3 +509,4 @@ class _MacroRing extends StatelessWidget {
     );
   }
 }
+

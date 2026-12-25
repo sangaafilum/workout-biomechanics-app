@@ -4,15 +4,17 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_drawing/path_drawing.dart';
 import '../../core/presentation/theme/app_theme.dart';
 
-/// Анатомическая схема человека из MuscleMap с подсветкой рабочих мышц
+///   deg  deg    deg   deg   MuscleMap       deg   
 class BiomechanicsDiagram extends StatefulWidget {
   final String muscleGroup;
   final String forceVector;
+  final bool compactSilhouetteOnly;
 
   const BiomechanicsDiagram({
     super.key,
     required this.muscleGroup,
     required this.forceVector,
+    this.compactSilhouetteOnly = false,
   });
 
   @override
@@ -45,6 +47,23 @@ class _BiomechanicsDiagramState extends State<BiomechanicsDiagram> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.compactSilhouetteOnly) {
+      return SizedBox(
+        width: 90,
+        height: 190,
+        child: _cachedPaths == null
+            ? const Center(child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)))
+            : RepaintBoundary(
+                child: CustomPaint(
+                  painter: _AnatomicalMusclePainter(
+                    musclePaths: _cachedPaths!,
+                    targetMuscle: widget.muscleGroup.toLowerCase(),
+                  ),
+                ),
+              ),
+      );
+    }
+
     return Container(
       height: 110,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -184,15 +203,15 @@ class _AnatomicalMusclePainter extends CustomPainter {
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
 
     final hotPaint = Paint()
-      ..color = AppTheme.primaryColor // Неоново-зелёный — целевая мышца
+      ..color = AppTheme.primaryColor //  -      deg    deg
       ..style = PaintingStyle.fill;
 
     final synergistPaint = Paint()
-      ..color = const Color(0xFFFFC107) // Янтарный — синергисты
+      ..color = const Color(0xFF8B5CF6) //   deg     
       ..style = PaintingStyle.fill;
 
     final riskPaint = Paint()
-      ..color = const Color(0xFFFF3B30) // Кораллово-красный — зоны риска
+      ..color = const Color(0xFFFF3B30) //   deg -  deg        deg
       ..style = PaintingStyle.fill;
 
     for (final entry in musclePaths.entries) {
@@ -212,9 +231,9 @@ class _AnatomicalMusclePainter extends CustomPainter {
     }
     canvas.restore();
 
-    // Векторная стрелка силы поверх силуэта
+    //   deg    deg       deg
     final arrowPaint = Paint()
-      ..color = const Color(0xFF29B6F6)
+      ..color = const Color(0xFFA78BFA)
       ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -233,3 +252,4 @@ class _AnatomicalMusclePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _AnatomicalMusclePainter oldDelegate) => oldDelegate.targetMuscle != targetMuscle;
 }
+

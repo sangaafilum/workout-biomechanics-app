@@ -35,7 +35,7 @@ class _ActiveWorkoutSheetState extends State<ActiveWorkoutSheet> {
       final rule = map[key] as Map<String, dynamic>?;
       if (rule != null && mounted) {
         setState(() {
-          _biomechXray = '${rule['optimalAngle']} — ${rule['biophysicsNote']}';
+          _biomechXray = '${rule['optimalAngle']}   ${rule['biophysicsNote']}';
         });
       }
     }).catchError((_) {});
@@ -195,7 +195,7 @@ class _ActiveWorkoutSheetState extends State<ActiveWorkoutSheet> {
             const SizedBox(height: 6),
             ..._loggedSets.asMap().entries.map(
                   (entry) => Text(
-                    'Set ${entry.key + 1}: ${entry.value.weight} kg × ${entry.value.reps} reps',
+                    'Set ${entry.key + 1}: ${entry.value.weight} kg x ${entry.value.reps} reps',
                     style: TextStyle(color: Colors.grey[300]),
                   ),
                 ),

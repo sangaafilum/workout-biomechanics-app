@@ -8,12 +8,14 @@ lib\core\data\datasources\json_food_loader.dart
 lib\core\data\datasources\local_exercise_datasource.dart
 lib\core\data\datasources\local_food_datasource.dart
 lib\core\data\services\health_sync_service.dart
+lib\core\data\services\notification_service.dart
 lib\core\data\services\periodized_workout_engine.dart
 lib\core\data\services\smart_food_parser.dart
 lib\core\data\services\workout_generator_service.dart
 lib\core\presentation\localization\app_locale.dart
 lib\core\presentation\navigation\main_shell.dart
 lib\core\presentation\theme\app_theme.dart
+lib\core\presentation\widgets\premium_card.dart
 lib\core\presentation\widgets\pro_gate.dart
 lib\core\state\app_state.dart
 lib\features\home\home_screen.dart
@@ -135,6 +137,8 @@ class AppState extends ChangeNotifier {
   int _rolloverExcessKcal = 0;
   bool _isDeload = false;
   bool _isPro = true;
+  String _experienceLevel = 'Intermediate'; // 'Beginner' | 'Intermediate' | 'Pro'
+  String _readinessState = 'In Rhythm'; // 'In Rhythm' | 'Break 1-2w' | 'Break >2w' | '2nd Day'
   int _currentWeek = 1;
   List<LoggedSet> _loggedSets = [];
   List<Map<String, dynamic>> _customPlans = [];
@@ -198,6 +202,14 @@ class AppState extends ChangeNotifier {
   }
   bool get isDeload => _isDeload;
   bool get isPro => _isPro;
+  String get experienceLevel => _experienceLevel;
+  String get readinessState => _readinessState;
+
+  void setExperienceAndReadiness({String? experience, String? readiness}) {
+    if (experience != null) _experienceLevel = experience;
+    if (readiness != null) _readinessState = readiness;
+    notifyListeners();
+  }
 
   Future<void> setPro(bool value) async {
     _isPro = value;
@@ -386,15 +398,39 @@ class AppState extends ChangeNotifier {
   }
 
   Map<String, double> get weeklyMuscleLoad {
-    final Map<String, int> counts = {};
+    final Map<String, int> counts = {
+      'Chest': 0,
+      'Back': 0,
+      'Quads': 0,
+      'Hamstrings & Glutes': 0,
+      'Shoulders': 0,
+      'Biceps': 0,
+      'Triceps': 0,
+      'Abs & Core': 0,
+    };
     final weekAgo = DateTime.now().subtract(const Duration(days: 7));
     for (final s in _loggedSets) {
       if (s.timestamp.isAfter(weekAgo)) {
-        counts[s.muscleGroup] = (counts[s.muscleGroup] ?? 0) + 1;
+        final m = s.muscleGroup.toLowerCase();
+        final n = s.exerciseName.toLowerCase();
+        if (m.contains('chest') || n.contains('bench')) {
+          counts['Chest'] = counts['Chest']! + 1;
+        } else if (m.contains('back') || n.contains('row') || n.contains('pulldown')) {
+          counts['Back'] = counts['Back']! + 1;
+        } else if (n.contains('glute') || n.contains('hip') || n.contains('rdl') || n.contains('curl')) {
+          counts['Hamstrings & Glutes'] = counts['Hamstrings & Glutes']! + 1;
+        } else if (m.contains('leg') || n.contains('squat')) {
+          counts['Quads'] = counts['Quads']! + 1;
+        } else if (m.contains('shoulder') || n.contains('raise') || n.contains('press')) {
+          counts['Shoulders'] = counts['Shoulders']! + 1;
+        } else if (n.contains('tricep') || n.contains('pushdown')) {
+          counts['Triceps'] = counts['Triceps']! + 1;
+        } else if (m.contains('arm') || n.contains('bicep')) {
+          counts['Biceps'] = counts['Biceps']! + 1;
+        } else {
+          counts['Abs & Core'] = counts['Abs & Core']! + 1;
+        }
       }
-    }
-    if (counts.isEmpty) {
-      return {'Chest': 0.0, 'Back': 0.0, 'Legs': 0.0, 'Shoulders': 0.0};
     }
     return counts.map((k, v) => MapEntry(k, (v / 12.0).clamp(0.0, 1.0)));
   }
@@ -419,9 +455,192 @@ class AppState extends ChangeNotifier {
     final last = getLastSetForExercise(exerciseName);
     if (last == null) return null;
     if (last.reps >= 12) {
-      return '${last.weightKg + 2.5} kg Г— 8вЂ“10';
+      return '${last.weightKg + 2.5} kg x 8-10';
     }
-    return '${last.weightKg} kg Г— ${last.reps + 1}';
+    return '${last.weightKg} kg x ${last.reps + 1}';
+  }
+}
+
+```
+
+## lib\core\presentation\theme\app_theme.dart
+```dart
+import 'package:flutter/material.dart';
+
+class AppTypography {
+  static const TextStyle screenTitle = TextStyle(
+    fontSize: 28,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.6,
+    color: Color(0xFFFFFFFF),
+  );
+
+  static const TextStyle sectionTitle = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.2,
+    color: Color(0xFFFFFFFF),
+  );
+
+  static const TextStyle overline = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 1.0,
+    color: Color(0xFFA1A1AA),
+  );
+
+  static const TextStyle metricLarge = TextStyle(
+    fontSize: 22,
+    fontWeight: FontWeight.w800,
+    fontFeatures: [FontFeature.tabularFigures()],
+    color: Color(0xFFFFFFFF),
+  );
+
+  static const TextStyle body = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    height: 1.45,
+    color: Color(0xFFE4E4E7),
+  );
+
+  static const TextStyle caption = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    color: Color(0xFFA1A1AA),
+  );
+}
+
+class AppTheme {
+  static const Color primaryColor = Color(0xFFFFFFFF); // Nike Pure White
+  static const Color secondaryColor = Color(0xFFA78BFA); // Soft Lavender
+  static const Color accentOrange = Color(0xFFFF5A36); // Strava Coral-Orange
+  static const Color iceBlue = Color(0xFF7DD3FC);
+  static const Color darkBackground = Color(0xFF0B0C0E);
+  static const Color darkSurface = Color(0xFF16181D);
+  static const Color darkCard = Color(0xFF16181D);
+
+  static ThemeData get darkTheme {
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: darkBackground,
+      colorScheme: const ColorScheme.dark(
+        primary: primaryColor,
+        secondary: secondaryColor,
+        surface: darkSurface,
+        error: accentOrange,
+      ),
+      cardTheme: CardThemeData(
+        color: darkCard,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Color(0xFF262932), width: 1),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: const Color(0xFF20232B),
+        selectedColor: primaryColor,
+        side: BorderSide.none,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFFFFFFF)),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: const Color(0xFF20232B),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: darkBackground,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: AppTypography.screenTitle,
+      ),
+      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+        backgroundColor: Color(0xFF0E1014),
+        selectedItemColor: accentOrange,
+        unselectedItemColor: Color(0xFF71717A),
+        type: BottomNavigationBarType.fixed,
+      ),
+    );
+  }
+}
+
+```
+
+## lib\core\presentation\widgets\premium_card.dart
+```dart
+import 'package:flutter/material.dart';
+
+class PremiumGlassCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? margin;
+
+  const PremiumGlassCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(18),
+    this.margin,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: margin,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: const Color(0xFF16181D),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFF262932), width: 1),
+      ),
+      child: child,
+    );
+  }
+}
+
+class PremiumGradientButton extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final VoidCallback onPressed;
+
+  const PremiumGradientButton({
+    super.key,
+    required this.label,
+    this.icon,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 52,
+      child: ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFFFFFFFF),
+          foregroundColor: const Color(0xFF0B0C0E),
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        onPressed: onPressed,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, color: const Color(0xFF0B0C0E), size: 20),
+              const SizedBox(width: 8),
+            ],
+            Text(
+              label,
+              style: const TextStyle(color: Color(0xFF0B0C0E), fontWeight: FontWeight.w800, fontSize: 15),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -441,7 +660,7 @@ class ProFeatureBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFFFFD54F), Color(0xFFFFAB00)]),
+        gradient: const LinearGradient(colors: [Color(0xFF8B5CF6), Color(0xFF8B5CF6)]),
         borderRadius: BorderRadius.circular(6),
       ),
       child: const Text(
@@ -462,7 +681,7 @@ class ProGate extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF161922),
+        backgroundColor: const Color(0xFF16181D),
         title: const Row(
           children: [
             ProFeatureBadge(),
@@ -497,6 +716,7 @@ class ProGate extends StatelessWidget {
     );
   }
 }
+
 
 ```
 
@@ -537,8 +757,8 @@ class DailyWorkoutPlan {
 class WorkoutGeneratorService {
   static String _getMesocyclePhase(int weekNumber) {
     final weekInBlock = ((weekNumber - 1) % 8) + 1;
-    if (weekInBlock <= 2) return 'Week $weekInBlock/8: Ramp-Up (RIR 2вЂ“3)';
-    if (weekInBlock <= 6) return 'Week $weekInBlock/8: Progressive Overload (RIR 1вЂ“2)';
+    if (weekInBlock <= 2) return 'Week $weekInBlock/8: Ramp-Up (RIR 2-3)';
+    if (weekInBlock <= 6) return 'Week $weekInBlock/8: Progressive Overload (RIR 1-2)';
     if (weekInBlock == 7) return 'Week 7/8: Peak Intensity';
     return 'Week 8/8: Deload (-30% volume)';
   }
@@ -587,7 +807,7 @@ class WorkoutGeneratorService {
     final hydrationMl = (weightKg * 11.0).round().clamp(500, 1500);
 
     return DailyWorkoutPlan(
-      splitTitle: 'Periodized Split вЂў ${goal.toUpperCase()}',
+      splitTitle: 'Periodized Split  |  ${goal.toUpperCase()}',
       mesocyclePhase: phase,
       exercises: planned,
       estimatedMinutes: estimatedMinutes,
@@ -783,18 +1003,18 @@ class HealthSnapshot {
   });
 }
 
-/// РЎРµСЂРІРёСЃ СЃРёРЅС…СЂРѕРЅРёР·Р°С†РёРё СЃ Google Health Connect (Android) Рё Apple HealthKit (iOS)
+///       Google Health Connect (Android)   Apple HealthKit (iOS)
 class HealthSyncService {
   static Future<HealthSnapshot> fetchToday() async {
     if (kIsWeb) {
-      // РќР° Web РЅР°С‚РёРІРЅС‹Рµ РґР°С‚С‡РёРєРё РЅРµРґРѕСЃС‚СѓРїРЅС‹ вЂ” РІРѕР·РІСЂР°С‰Р°РµРј Р±РµР·РѕРїР°СЃРЅС‹Р№ РґРµС„РѕР»С‚
+      //   Web              
       return const HealthSnapshot(
         stepsToday: 0,
         activeCaloriesToday: 0,
         sleepHoursLastNight: 7.5,
       );
     }
-    // РќР° Android/iOS Р·РґРµСЃСЊ РІС‹Р·С‹РІР°РµС‚СЃСЏ РїР°РєРµС‚ `health` РїРѕСЃР»Рµ РІС‹РґР°С‡Рё СЂР°Р·СЂРµС€РµРЅРёР№
+    //   Android/iOS       `health`      
     return const HealthSnapshot(
       stepsToday: 0,
       activeCaloriesToday: 0,
@@ -805,16 +1025,568 @@ class HealthSyncService {
 
 ```
 
+## lib\core\data\services\notification_service.dart
+```dart
+import 'package:flutter/material.dart';
+
+///       (Pre-workout,  ,    )
+class NotificationService {
+  static void showPreWorkoutCarbReminder(BuildContext context) {
+    _showBanner(context, '  1.5h to workout: Time to close your pre-workout carb window!');
+  }
+
+  static void showHydrationReminder(BuildContext context) {
+    _showBanner(context, '  Hydration check: Take 2-3 sips of water (~100 ml).');
+  }
+
+  static void showEveningProteinReminder(BuildContext context, int remainingProteinG) {
+    if (remainingProteinG > 30) {
+      _showBanner(context, '  $remainingProteinG g protein left today   don\'t forget your evening protein!');
+    }
+  }
+
+  static void _showBanner(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message, style: const TextStyle(fontWeight: FontWeight.w600)),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF1A1F2E),
+      ),
+    );
+  }
+}
+
+```
+
+## lib\features\home\home_screen.dart
+```dart
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import '../../core/presentation/theme/app_theme.dart';
+import '../../core/state/app_state.dart';
+import '../settings/profile_settings_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  double _sleepQuality = 4;
+  double _muscleSoreness = 2;
+  double _stressLevel = 2;
+
+  bool get _needsDeload => _sleepQuality <= 2 || _muscleSoreness >= 4 || _stressLevel >= 4;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: AppState.instance,
+      builder: (context, _) {
+        final state = AppState.instance;
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('BioFit   Today'),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.tune_rounded),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ProfileSettingsScreen()),
+                  );
+                },
+              ),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _buildProfileBanner(context, state),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTheme.primaryColor,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Switch to Workouts tab to start your 5-set session!')),
+                  );
+                },
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: const Text("Start Today's Workout", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              ),
+              const SizedBox(height: 16),
+              _buildDailyMacrosCard(context, state),
+              const SizedBox(height: 16),
+              _buildRecoveryCheckIn(context),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildProfileBanner(BuildContext context, AppState state) {
+    final locLabel = state.location == 'gym' ? 'Gym' : 'Home';
+    final goalLabel = state.goal == 'hypertrophy'
+        ? 'Muscle'
+        : (state.goal == 'fatLoss' ? 'Fat Loss' : 'Balance');
+
+    return GestureDetector(
+      onTap: () => _showQuickSwitchSheet(context, state),
+      child: Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppTheme.primaryColor.withOpacity(0.22),
+            AppTheme.secondaryColor.withOpacity(0.18),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.primaryColor.withOpacity(0.3)),
+      ),
+      child: Row(
+        children: [
+          const CircleAvatar(
+            radius: 26,
+            backgroundColor: AppTheme.primaryColor,
+            child: Icon(Icons.bolt_rounded, color: Colors.black, size: 28),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Mode: $locLabel   $goalLabel',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${state.weightKg.round()} kg   ${state.heightCm.round()} cm   BMR ${state.bmr.round()} (Rest)',
+                  style: TextStyle(color: Colors.grey[300], fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+    );
+  }
+
+  void _showQuickSwitchSheet(BuildContext context, AppState state) {
+    String loc = state.location;
+    String goal = state.goal;
+    double weight = state.weightKg;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF16181D),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Quick Switch', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'gym', label: Text('Gym')),
+                  ButtonSegment(value: 'home', label: Text('Home')),
+                ],
+                selected: {loc},
+                onSelectionChanged: (v) => setModal(() => loc = v.first),
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'hypertrophy', label: Text('Muscle')),
+                  ButtonSegment(value: 'fatLoss', label: Text('Fat Loss')),
+                  ButtonSegment(value: 'balance', label: Text('Balance')),
+                ],
+                selected: {goal},
+                onSelectionChanged: (v) => setModal(() => goal = v.first),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Text('Weight: '),
+                  Expanded(
+                    child: Slider(
+                      value: weight,
+                      min: 40,
+                      max: 150,
+                      divisions: 110,
+                      onChanged: (v) => setModal(() => weight = v),
+                    ),
+                  ),
+                  Text('${weight.round()} kg', style: const TextStyle(fontWeight: FontWeight.bold)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: AppTheme.primaryColor, foregroundColor: Colors.black),
+                  onPressed: () async {
+                    await state.saveProfile(
+                      gender: state.gender,
+                      location: loc,
+                      goal: goal,
+                      age: state.age,
+                      heightCm: state.heightCm,
+                      weightKg: weight,
+                    );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  child: const Text('Apply', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDailyMacrosCard(BuildContext context, AppState state) {
+    final calProg = state.targetCalories > 0
+        ? (state.consumedCaloriesToday / state.targetCalories).clamp(0.0, 1.0)
+        : 0.0;
+    final protProg = state.targetProteinG > 0
+        ? (state.consumedProteinToday / state.targetProteinG).clamp(0.0, 1.0)
+        : 0.0;
+    final readinessScore = (((_sleepQuality * 20) + ((6 - _muscleSoreness) * 15) + ((6 - _stressLevel) * 15)) / 2.5)
+        .round()
+        .clamp(35, 100);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFF14161D),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFF222530)),
+          ),
+          child: Text(
+            'BIO-READINESS SCORE   $readinessScore%   ${_needsDeload ? "DELOAD" : "OPTIMAL"}',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.0,
+              color: _needsDeload ? const Color(0xFFFF4D6D) : const Color(0xFFA78BFA),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _TelemetryCard(
+                label: 'CALORIES',
+                value: '${state.consumedCaloriesToday} / ${state.targetCalories.round()}',
+                progress: calProg,
+                color: const Color(0xFFFF4D6D),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _TelemetryCard(
+                label: 'PROTEIN',
+                value: '${state.consumedProteinToday} / ${state.targetProteinG}g',
+                progress: protProg,
+                color: const Color(0xFFA78BFA),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _TelemetryCard(
+                label: 'HYDRATION',
+                value: '1500 / ${state.dailyWaterTargetMl}',
+                progress: 0.65,
+                color: const Color(0xFF00E5C3),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRecoveryCheckIn(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.favorite_rounded, color: AppTheme.primaryColor),
+                SizedBox(width: 8),
+                Text('Recovery Check-In', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Rate your state before training. Poor sleep or high soreness auto-reduces workout volume by 20% (Deload).',
+              style: TextStyle(color: Colors.grey[400], fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            _buildSlider('Sleep Quality', _sleepQuality, (v) {
+              setState(() => _sleepQuality = v);
+              AppState.instance.setDeload(_needsDeload);
+            }),
+            _buildSlider('Soreness', _muscleSoreness, (v) {
+              setState(() => _muscleSoreness = v);
+              AppState.instance.setDeload(_needsDeload);
+            }),
+            _buildSlider('Stress Level', _stressLevel, (v) {
+              setState(() => _stressLevel = v);
+              AppState.instance.setDeload(_needsDeload);
+            }),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _needsDeload
+                    ? AppTheme.accentOrange.withOpacity(0.15)
+                    : AppTheme.primaryColor.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                _needsDeload
+                    ? '  Low recovery detected. Workout volume reduced by 20% (Deload).'
+                    : '  Recovery is optimal. Train with full progression.',
+                style: TextStyle(
+                  color: _needsDeload ? AppTheme.accentOrange : AppTheme.primaryColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSlider(String label, double value, ValueChanged<double> onChanged) {
+    return Row(
+      children: [
+        SizedBox(width: 110, child: Text(label, style: const TextStyle(fontSize: 13))),
+        Expanded(
+          child: Slider(
+            value: value,
+            min: 1,
+            max: 5,
+            divisions: 4,
+            label: value.round().toString(),
+            onChanged: onChanged,
+          ),
+        ),
+        Text('${value.round()}/5', style: const TextStyle(fontWeight: FontWeight.bold)),
+      ],
+    );
+  }
+}
+
+class _TelemetryCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final double progress;
+  final Color color;
+
+  const _TelemetryCard({
+    required this.label,
+    required this.value,
+    required this.progress,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF14161D),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFF222530)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.0, color: Color(0xFF8E93A4)),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFFF4F5F7),
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 6,
+              backgroundColor: const Color(0xFF1C1F2A),
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RingStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _RingStat(this.label, this.value, this.color);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey[400])),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            color: color,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AppleRingsPainter extends CustomPainter {
+  final double outerProgress;
+  final double middleProgress;
+  final double innerProgress;
+
+  _AppleRingsPainter({
+    required this.outerProgress,
+    required this.middleProgress,
+    required this.innerProgress,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    _drawRing(canvas, center, size.width / 2 - 6, outerProgress, const Color(0xFFFA114F));
+    _drawRing(canvas, center, size.width / 2 - 20, middleProgress, const Color(0xFFA78BFA));
+    _drawRing(canvas, center, size.width / 2 - 34, innerProgress, const Color(0xFF00D4FF));
+  }
+
+  void _drawRing(Canvas canvas, Offset center, double radius, double progress, Color color) {
+    final bgPaint = Paint()
+      ..color = color.withValues(alpha: 0.18)
+      ..strokeWidth = 10
+      ..style = PaintingStyle.stroke;
+    final fgPaint = Paint()
+      ..color = color
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    canvas.drawCircle(center, radius, bgPaint);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      2 * math.pi * progress.clamp(0.02, 1.0),
+      false,
+      fgPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _AppleRingsPainter old) =>
+      old.outerProgress != outerProgress || old.middleProgress != middleProgress;
+}
+
+class _MacroRing extends StatelessWidget {
+  final String label;
+  final String value;
+  final double progress;
+  final Color color;
+
+  const _MacroRing({
+    required this.label,
+    required this.value,
+    required this.progress,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(
+          width: 58,
+          height: 58,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              CircularProgressIndicator(
+                value: progress,
+                strokeWidth: 6,
+                backgroundColor: Colors.grey[800],
+                color: color,
+              ),
+              Text(value, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[400])),
+      ],
+    );
+  }
+}
+
+
+```
+
 ## lib\features\workout\workout_plan_screen.dart
 ```dart
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/data/datasources/json_exercise_loader.dart';
 import '../../core/data/datasources/local_exercise_datasource.dart';
 import '../../core/data/services/periodized_workout_engine.dart';
 import '../../core/presentation/theme/app_theme.dart';
+import '../../core/presentation/widgets/premium_card.dart';
 import '../../core/state/app_state.dart';
 import 'biomechanics_diagram.dart';
 import 'custom_program_builder_screen.dart';
@@ -843,7 +1615,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   int _restTotal = 45;
 
   final Map<String, Set<int>> _completedSets = {};
-  final Map<String, TextEditingController> _weightControllers = {};
+  final Map<String, double> _setWeights = {};
   final Map<String, ExerciseItem> _swappedExercises = {};
 
   @override
@@ -869,9 +1641,6 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   @override
   void dispose() {
     _restTimer?.cancel();
-    for (final c in _weightControllers.values) {
-      c.dispose();
-    }
     super.dispose();
   }
 
@@ -896,10 +1665,22 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     return null;
   }
 
+  String _toTitleCase(String text) {
+    return text.split(' ').map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1)}').join(' ');
+  }
+
   ExerciseItem _matchExercise(GeneratedExercise gen) {
     final words = gen.name.toLowerCase().split(RegExp(r'[^a-z]+')).where((w) => w.length > 3).toList();
+    final isLeg = gen.name.toLowerCase().contains('squat') ||
+        gen.name.toLowerCase().contains('leg') ||
+        gen.name.toLowerCase().contains('deadlift') ||
+        gen.name.toLowerCase().contains('rdl') ||
+        gen.name.toLowerCase().contains('hip') ||
+        gen.name.toLowerCase().contains('glute');
     for (final ex in _allExercises) {
       final lower = ex.name.toLowerCase();
+      if (lower.contains('stretch')) continue;
+      if (isLeg && !ex.muscleGroup.toLowerCase().contains('leg') && !ex.muscleGroup.toLowerCase().contains('waist')) continue;
       if (words.any((w) => lower.contains(w))) return ex;
     }
     return ExerciseItem(
@@ -912,7 +1693,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
       forceVector: 'Targeted ${gen.tier} movement',
       commonMistakes: const ['Control the eccentric phase and avoid momentum'],
       alternativeIds: const [],
-      geekNote: 'Perform ${gen.sets} sets Г— ${gen.reps} reps (RIR ${gen.rir}).',
+      geekNote: 'Perform ${gen.sets} sets   ${gen.reps} reps (RIR ${gen.rir}).',
     );
   }
 
@@ -933,13 +1714,74 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     });
   }
 
-  TextEditingController _getWeightCtrl(String key, String exerciseName, double suggestedWeight, bool isWarmup) {
-    return _weightControllers.putIfAbsent(key, () {
+  double _getSetWeight(String key, String exerciseName, double suggestedWeight, bool isWarmup) {
+    return _setWeights.putIfAbsent(key, () {
       final last = AppState.instance.getLastSetForExercise(exerciseName);
       final base = last != null ? last.weightKg : suggestedWeight;
-      final w = isWarmup ? ((base * 0.5 / 2.5).round() * 2.5).clamp(5.0, 200.0) : base;
-      return TextEditingController(text: w.toStringAsFixed(1));
+      return isWarmup ? ((base * 0.5 / 2.5).round() * 2.5).clamp(5.0, 200.0) : base;
     });
+  }
+
+  void _showWeightPicker(String key, double currentWeight) {
+    int selectedIdx = (currentWeight * 2).round().clamp(0, 600);
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF16181D),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) => SizedBox(
+          height: 280,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        setModal(() => selectedIdx = (selectedIdx - 5).clamp(0, 600));
+                        setState(() => _setWeights[key] = selectedIdx * 0.5);
+                      },
+                      child: const Text('-2.5 kg', style: TextStyle(color: Color(0xFFA78BFA))),
+                    ),
+                    Text(
+                      '${(selectedIdx * 0.5).toStringAsFixed(1)} kg',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        setModal(() => selectedIdx = (selectedIdx + 5).clamp(0, 600));
+                        setState(() => _setWeights[key] = selectedIdx * 0.5);
+                      },
+                      child: const Text('+2.5 kg', style: TextStyle(color: Color(0xFFA78BFA))),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: CupertinoPicker(
+                  scrollController: FixedExtentScrollController(initialItem: selectedIdx),
+                  itemExtent: 36,
+                  onSelectedItemChanged: (idx) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _setWeights[key] = idx * 0.5);
+                  },
+                  children: List.generate(
+                    601,
+                    (i) => Center(
+                      child: Text(
+                        '${(i * 0.5).toStringAsFixed(1)} kg',
+                        style: const TextStyle(color: Colors.white, fontSize: 16),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -961,15 +1803,15 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     final totalSets = plan?.exercises.fold<int>(0, (s, p) => s + p.sets) ?? 0;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F14),
+      backgroundColor: const Color(0xFF0B0C0E),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0D0F14),
+        backgroundColor: const Color(0xFF0B0C0E),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(plan?.dayTitle ?? 'Active Recovery Day', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             Text(
-              plan != null ? 'Block ${plan.mesocycleBlock} вЂў ${plan.phaseName}' : 'Rest & Hydration',
+              plan != null ? 'Block ${plan.mesocycleBlock}   ${plan.phaseName}' : 'Rest & Hydration',
               style: const TextStyle(fontSize: 12, color: AppTheme.primaryColor),
             ),
           ],
@@ -977,7 +1819,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
         actions: [
           IconButton(
             tooltip: 'Exercise Library (1324)',
-            icon: const Icon(Icons.menu_book_rounded, color: Color(0xFF29B6F6)),
+            icon: const Icon(Icons.menu_book_rounded, color: Color(0xFFA78BFA)),
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const WorkoutScreen()),
@@ -1005,6 +1847,10 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
             ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               children: [
+                _buildContextPanel(state),
+                const SizedBox(height: 10),
+                _buildReadinessBanner(state),
+                const SizedBox(height: 10),
                 _buildPlanSelector(state),
                 const SizedBox(height: 10),
                 WorkoutCalendarStrip(
@@ -1047,6 +1893,106 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     );
   }
 
+  Widget _buildContextPanel(AppState state) {
+    return PremiumGlassCard(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'gym', label: Text('Gym', style: TextStyle(fontSize: 12))),
+                    ButtonSegment(value: 'home', label: Text('Home', style: TextStyle(fontSize: 12))),
+                  ],
+                  selected: {state.location},
+                  onSelectionChanged: (v) async {
+                    await state.saveProfile(
+                      gender: state.gender,
+                      location: v.first,
+                      goal: state.goal,
+                      age: state.age,
+                      heightCm: state.heightCm,
+                      weightKg: state.weightKg,
+                    );
+                    setState(() {});
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              DropdownButton<String>(
+                value: state.experienceLevel,
+                dropdownColor: const Color(0xFF16181D),
+                underline: const SizedBox.shrink(),
+                items: const [
+                  DropdownMenuItem(value: 'Beginner', child: Text('Beginner', style: TextStyle(fontSize: 12))),
+                  DropdownMenuItem(value: 'Intermediate', child: Text('Intermediate', style: TextStyle(fontSize: 12))),
+                  DropdownMenuItem(value: 'Pro', child: Text('Pro', style: TextStyle(fontSize: 12))),
+                ],
+                onChanged: (v) {
+                  if (v != null) {
+                    state.setExperienceAndReadiness(experience: v);
+                    setState(() {});
+                  }
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 34,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: ['In Rhythm', 'Break 1-2w', 'Break >2w', '2nd Day'].map((r) {
+                final sel = state.readinessState == r;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(r, style: TextStyle(fontSize: 11, color: sel ? Colors.black : Colors.white)),
+                    selected: sel,
+                    selectedColor: AppTheme.primaryColor,
+                    backgroundColor: const Color(0xFF0B0C0E),
+                    onSelected: (_) {
+                      state.setExperienceAndReadiness(readiness: r);
+                      setState(() {});
+                    },
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReadinessBanner(AppState state) {
+    final isSoft = state.experienceLevel == 'Beginner' || state.readinessState == 'Break >2w';
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isSoft
+            ? const Color(0xFF8B5CF6).withValues(alpha: 0.14)
+            : AppTheme.primaryColor.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isSoft ? const Color(0xFF8B5CF6).withValues(alpha: 0.4) : AppTheme.primaryColor.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Text(
+        isSoft
+            ? '  Smooth Ramp-Up: weights -30%, 2 warmup sets, RIR 3 4 to protect joints.'
+            : '  Battle Mode: CNS fresh. 1 warmup set (50%) and full progression!',
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: isSoft ? const Color(0xFF8B5CF6) : AppTheme.primaryColor,
+        ),
+      ),
+    );
+  }
+
   Widget _buildPlanSelector(AppState state) {
     final modes = ['smart', ...state.customPlans.map((p) => p['name'] as String)];
     return SizedBox(
@@ -1067,7 +2013,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                 ),
               ),
               selected: isSelected,
-              backgroundColor: const Color(0xFF161922),
+              backgroundColor: const Color(0xFF16181D),
               selectedColor: AppTheme.primaryColor,
               onSelected: (_) => setState(() => _selectedPlanMode = m),
             ),
@@ -1105,20 +2051,20 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF161922),
+        color: const Color(0xFF16181D),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF29B6F6).withValues(alpha: 0.4)),
+        border: Border.all(color: const Color(0xFFA78BFA).withValues(alpha: 0.4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Active Recovery & Rest Day', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF29B6F6))),
+          const Text('Active Recovery & Rest Day', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFFA78BFA))),
           const SizedBox(height: 10),
-          Text('вЂў Daily Water Target: $dailyWater ml', style: const TextStyle(fontSize: 14)),
+          Text('  Daily Water Target: $dailyWater ml', style: const TextStyle(fontSize: 14)),
           const SizedBox(height: 6),
-          const Text('вЂў Activity: 8,000вЂ“10,000 steps + 10 min light stretching', style: TextStyle(fontSize: 14)),
+          const Text('  Activity: 8,000 10,000 steps + 10 min light stretching', style: TextStyle(fontSize: 14)),
           const SizedBox(height: 6),
-          const Text('вЂў Focus: Sleep 7вЂ“9h and hit your daily protein target.', style: TextStyle(fontSize: 14)),
+          const Text('  Focus: Sleep 7 9h and hit your daily protein target.', style: TextStyle(fontSize: 14)),
         ],
       ),
     );
@@ -1135,7 +2081,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
             title: 'Time',
             value: '~${plan.estimatedDurationMinutes}m',
             subtitle: 'Week ${plan.globalWeek}/104',
-            color: const Color(0xFF29B6F6),
+            color: const Color(0xFFA78BFA),
           ),
         ),
         const SizedBox(width: 8),
@@ -1148,8 +2094,8 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
             child: _MetricCard(
               title: 'Water (+150ml)',
               value: '$_waterConsumedMl/${plan.totalWaterMl}',
-              subtitle: '${(waterProgress * 100).round()}% вЂў every 12m',
-              color: const Color(0xFF29B6F6),
+              subtitle: '${(waterProgress * 100).round()}%   every 12m',
+              color: const Color(0xFFA78BFA),
             ),
           ),
         ),
@@ -1158,7 +2104,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
           child: _MetricCard(
             title: 'Volume',
             value: '$totalSets sets',
-            subtitle: '$firstReps reps вЂў ${plan.phaseName}',
+            subtitle: '$firstReps reps   ${plan.phaseName}',
             color: AppTheme.primaryColor,
           ),
         ),
@@ -1175,7 +2121,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF161922),
+        color: const Color(0xFF16181D),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF252A37)),
       ),
@@ -1208,9 +2154,9 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ex.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    Text(_toTitleCase(ex.name), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                     Text(
-                      '${gen.tier.toUpperCase()} вЂў ${gen.sets} Г— ${gen.reps} вЂў RIR ${gen.rir}',
+                      '${gen.tier.toUpperCase()}   ${gen.sets}   ${gen.reps}   RIR ${gen.rir}',
                       style: TextStyle(color: Colors.grey[400], fontSize: 12),
                     ),
                     if (nextTarget != null)
@@ -1220,7 +2166,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
               ),
               IconButton(
                 tooltip: 'Machine Busy / Swap',
-                icon: const Icon(Icons.swap_horiz_rounded, color: Color(0xFF29B6F6)),
+                icon: const Icon(Icons.swap_horiz_rounded, color: Color(0xFFA78BFA)),
                 onPressed: () {
                   final alts = _allExercises
                       .where((e) => e.muscleGroup == ex.muscleGroup && e.id != ex.id)
@@ -1228,7 +2174,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                       .toList();
                   showModalBottomSheet(
                     context: context,
-                    backgroundColor: const Color(0xFF161922),
+                    backgroundColor: const Color(0xFF16181D),
                     builder: (ctx) => ListView(
                       shrinkWrap: true,
                       padding: const EdgeInsets.all(16),
@@ -1255,7 +2201,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                   showDialog(
                     context: context,
                     builder: (_) => Dialog(
-                      backgroundColor: const Color(0xFF161922),
+                      backgroundColor: const Color(0xFF16181D),
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(16),
                         child: Column(
@@ -1273,9 +2219,9 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                             const SizedBox(height: 4),
                             Text(ex.geekNote, style: TextStyle(color: Colors.grey[300], fontSize: 13)),
                             const SizedBox(height: 10),
-                            const Text('Mistakes to Avoid:', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFFFAB00))),
+                            const Text('Mistakes to Avoid:', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF8B5CF6))),
                             const SizedBox(height: 4),
-                            Text(ex.commonMistakes.join(' вЂў '), style: TextStyle(color: Colors.grey[300], fontSize: 13)),
+                            Text(ex.commonMistakes.join('   '), style: TextStyle(color: Colors.grey[300], fontSize: 13)),
                           ],
                         ),
                       ),
@@ -1288,14 +2234,15 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
           const SizedBox(height: 10),
           ...List.generate(gen.sets, (idx) {
             final isDone = doneSetIndices.contains(idx);
-            final ctrl = _getWeightCtrl('${gen.id}_$idx', gen.name, gen.suggestedWeightKg, idx == 0);
+            final key = '${gen.id}_$idx';
+            final weight = _getSetWeight(key, gen.name, gen.suggestedWeightKg, idx == 0);
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
-                      idx == 0 ? 'Set 1 (Warmup) вЂў ${gen.reps}' : 'Set ${idx + 1} вЂў ${gen.reps}',
+                      idx == 0 ? 'Set 1 (Warmup)   ${gen.reps}' : 'Set ${idx + 1}   ${gen.reps}',
                       style: TextStyle(
                         fontSize: 13,
                         color: isDone ? AppTheme.primaryColor : Colors.white,
@@ -1303,18 +2250,23 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                       ),
                     ),
                   ),
-                  SizedBox(
-                    width: 64,
-                    height: 34,
-                    child: TextFormField(
-                      controller: ctrl,
-                      keyboardType: TextInputType.number,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 13, fontFeatures: [FontFeature.tabularFigures()]),
-                      decoration: const InputDecoration(
-                        suffixText: 'kg',
-                        contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                        border: OutlineInputBorder(),
+                  GestureDetector(
+                    onTap: () => _showWeightPicker(key, weight),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0B0C0E),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFF252A37)),
+                      ),
+                      child: Text(
+                        '${weight.toStringAsFixed(1)} kg',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.primaryColor,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                   ),
@@ -1326,11 +2278,10 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                       setState(() {
                         if (val == true) {
                           doneSetIndices.add(idx);
-                          final w = double.tryParse(ctrl.text) ?? 20.0;
                           AppState.instance.addLoggedSet(LoggedSet(
                             exerciseName: gen.name,
                             muscleGroup: ex.muscleGroup,
-                            weightKg: w,
+                            weightKg: weight,
                             reps: 10,
                             timestamp: DateTime.now(),
                           ));
@@ -1369,7 +2320,7 @@ class _MetricCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFF161922),
+        color: const Color(0xFF16181D),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFF252A37)),
       ),
@@ -1394,6 +2345,7 @@ class _MetricCard extends StatelessWidget {
     );
   }
 }
+
 
 ```
 
@@ -1512,9 +2464,9 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
         .toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F14),
+      backgroundColor: const Color(0xFF0B0C0E),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0D0F14),
+        backgroundColor: const Color(0xFF0B0C0E),
         title: const Text('Custom Program Builder'),
       ),
       body: Column(
@@ -1546,7 +2498,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                         child: ChoiceChip(
                           label: Text(tag, style: const TextStyle(fontSize: 12)),
                           selected: selected,
-                          selectedColor: const Color(0xFF29B6F6).withValues(alpha: 0.25),
+                          selectedColor: const Color(0xFFA78BFA).withValues(alpha: 0.25),
                           onSelected: (_) => setState(() => _selectedEquipmentTag = tag),
                         ),
                       );
@@ -1574,7 +2526,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF161922),
+                          color: const Color(0xFF16181D),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: const Color(0xFF252A37)),
                         ),
@@ -1620,7 +2572,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                               contentPadding: EdgeInsets.zero,
                               title: const Text('Superset with next (15s transition)', style: TextStyle(fontSize: 12)),
                               value: cfg.supersetWithNext,
-                              activeColor: const Color(0xFF29B6F6),
+                              activeColor: const Color(0xFFA78BFA),
                               onChanged: (v) => setState(() => cfg.supersetWithNext = v),
                             ),
                           ],
@@ -1650,7 +2602,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                         child: ChoiceChip(
                           label: Text(tag, style: const TextStyle(fontSize: 12)),
                           selected: selected,
-                          selectedColor: const Color(0xFF29B6F6).withValues(alpha: 0.25),
+                          selectedColor: const Color(0xFFA78BFA).withValues(alpha: 0.25),
                           onSelected: (_) => setState(() => _selectedEquipmentTag = tag),
                         ),
                       );
@@ -1690,7 +2642,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                         child: ChoiceChip(
                           label: Text(tag, style: const TextStyle(fontSize: 12)),
                           selected: selected,
-                          selectedColor: const Color(0xFF29B6F6).withValues(alpha: 0.25),
+                          selectedColor: const Color(0xFFA78BFA).withValues(alpha: 0.25),
                           onSelected: (_) => setState(() => _selectedEquipmentTag = tag),
                         ),
                       );
@@ -1710,7 +2662,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                           )
                         : const Icon(Icons.fitness_center_rounded),
                     title: Text(ex.name),
-                    subtitle: Text('${ex.muscleGroup} вЂў ${ex.equipment.join(", ")}'),
+                    subtitle: Text('${ex.muscleGroup}   ${ex.equipment.join(", ")}'),
                     trailing: IconButton(
                       icon: Icon(
                         isAdded ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded,
@@ -1770,18 +2722,18 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: const BoxDecoration(
-        color: Color(0xFF161922),
+        color: Color(0xFF16181D),
         border: Border(bottom: BorderSide(color: Color(0xFF252A37))),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _CalcStat(label: 'Time', value: '~$_estimatedMinutes min', color: const Color(0xFF29B6F6)),
-          _CalcStat(label: 'Water', value: '$_recommendedWaterMl ml', color: const Color(0xFF29B6F6)),
+          _CalcStat(label: 'Time', value: '~$_estimatedMinutes min', color: const Color(0xFFA78BFA)),
+          _CalcStat(label: 'Water', value: '$_recommendedWaterMl ml', color: const Color(0xFFA78BFA)),
           _CalcStat(
             label: overtraining ? 'Volume (High!)' : 'Volume',
             value: '$_totalSets sets',
-            color: overtraining ? const Color(0xFFFFAB00) : AppTheme.primaryColor,
+            color: overtraining ? const Color(0xFF8B5CF6) : AppTheme.primaryColor,
           ),
         ],
       ),
@@ -1815,6 +2767,7 @@ class _CalcStat extends StatelessWidget {
   }
 }
 
+
 ```
 
 ## lib\features\workout\biomechanics_diagram.dart
@@ -1825,15 +2778,17 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_drawing/path_drawing.dart';
 import '../../core/presentation/theme/app_theme.dart';
 
-/// РђРЅР°С‚РѕРјРёС‡РµСЃРєР°СЏ СЃС…РµРјР° С‡РµР»РѕРІРµРєР° РёР· MuscleMap СЃ РїРѕРґСЃРІРµС‚РєРѕР№ СЂР°Р±РѕС‡РёС… РјС‹С€С†
+///   deg  deg    deg   deg   MuscleMap       deg   
 class BiomechanicsDiagram extends StatefulWidget {
   final String muscleGroup;
   final String forceVector;
+  final bool compactSilhouetteOnly;
 
   const BiomechanicsDiagram({
     super.key,
     required this.muscleGroup,
     required this.forceVector,
+    this.compactSilhouetteOnly = false,
   });
 
   @override
@@ -1866,6 +2821,23 @@ class _BiomechanicsDiagramState extends State<BiomechanicsDiagram> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.compactSilhouetteOnly) {
+      return SizedBox(
+        width: 90,
+        height: 190,
+        child: _cachedPaths == null
+            ? const Center(child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)))
+            : RepaintBoundary(
+                child: CustomPaint(
+                  painter: _AnatomicalMusclePainter(
+                    musclePaths: _cachedPaths!,
+                    targetMuscle: widget.muscleGroup.toLowerCase(),
+                  ),
+                ),
+              ),
+      );
+    }
+
     return Container(
       height: 110,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -2005,15 +2977,15 @@ class _AnatomicalMusclePainter extends CustomPainter {
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
 
     final hotPaint = Paint()
-      ..color = AppTheme.primaryColor // РќРµРѕРЅРѕРІРѕ-Р·РµР»С‘РЅС‹Р№ вЂ” С†РµР»РµРІР°СЏ РјС‹С€С†Р°
+      ..color = AppTheme.primaryColor //  -      deg    deg
       ..style = PaintingStyle.fill;
 
     final synergistPaint = Paint()
-      ..color = const Color(0xFFFFC107) // РЇРЅС‚Р°СЂРЅС‹Р№ вЂ” СЃРёРЅРµСЂРіРёСЃС‚С‹
+      ..color = const Color(0xFF8B5CF6) //   deg     
       ..style = PaintingStyle.fill;
 
     final riskPaint = Paint()
-      ..color = const Color(0xFFFF3B30) // РљРѕСЂР°Р»Р»РѕРІРѕ-РєСЂР°СЃРЅС‹Р№ вЂ” Р·РѕРЅС‹ СЂРёСЃРєР°
+      ..color = const Color(0xFFFF3B30) //   deg -  deg        deg
       ..style = PaintingStyle.fill;
 
     for (final entry in musclePaths.entries) {
@@ -2033,9 +3005,9 @@ class _AnatomicalMusclePainter extends CustomPainter {
     }
     canvas.restore();
 
-    // Р’РµРєС‚РѕСЂРЅР°СЏ СЃС‚СЂРµР»РєР° СЃРёР»С‹ РїРѕРІРµСЂС… СЃРёР»СѓСЌС‚Р°
+    //   deg    deg       deg
     final arrowPaint = Paint()
-      ..color = const Color(0xFF29B6F6)
+      ..color = const Color(0xFFA78BFA)
       ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -2054,6 +3026,7 @@ class _AnatomicalMusclePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _AnatomicalMusclePainter oldDelegate) => oldDelegate.targetMuscle != targetMuscle;
 }
+
 
 ```
 
@@ -2112,6 +3085,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
   List<FoodItem> _usdaFoods = [];
   String _usdaQuery = '';
   String _selectedFoodTag = 'All';
+  int _planningDays = 1;
 
   @override
   void initState() {
@@ -2254,9 +3228,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
         final meals = _buildSmartMeals(state);
 
         return Scaffold(
-          backgroundColor: const Color(0xFF0D0F14),
+          backgroundColor: const Color(0xFF0B0C0E),
           appBar: AppBar(
-            backgroundColor: const Color(0xFF0D0F14),
+            backgroundColor: const Color(0xFF0B0C0E),
             title: const Text('Nutrition & Meal Calculator'),
           ),
           body: ListView(
@@ -2264,10 +3238,103 @@ class _NutritionScreenState extends State<NutritionScreen> {
             children: [
               _buildMacroDashboard(state),
               const SizedBox(height: 16),
+          if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty ||
+              _fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty ||
+              _fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty ||
+              _fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+            Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF8B5CF6).withValues(alpha: 0.5)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Missing Groceries ($_planningDays-Day Plan)',
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF8B5CF6)),
+                  ),
+                  const SizedBox(height: 4),
+                  if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty)
+                    Text('  Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty)
+                    Text('  Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty)
+                    Text('  Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
+                  if (_fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+                    Text('  Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
+                ],
+              ),
+            ),
               _buildScannerInputCard(),
               const SizedBox(height: 16),
+          if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty ||
+              _fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty ||
+              _fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty ||
+              _fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+            Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF8B5CF6).withValues(alpha: 0.5)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Missing Groceries ($_planningDays-Day Plan)',
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF8B5CF6)),
+                  ),
+                  const SizedBox(height: 4),
+                  if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty)
+                    Text('  Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty)
+                    Text('  Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty)
+                    Text('  Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
+                  if (_fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+                    Text('  Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
+                ],
+              ),
+            ),
               _buildUsdaSearchCard(),
               const SizedBox(height: 16),
+          if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty ||
+              _fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty ||
+              _fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty ||
+              _fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+            Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF8B5CF6).withValues(alpha: 0.5)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Missing Groceries ($_planningDays-Day Plan)',
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF8B5CF6)),
+                  ),
+                  const SizedBox(height: 4),
+                  if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty)
+                    Text('  Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty)
+                    Text('  Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty)
+                    Text('  Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
+                  if (_fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+                    Text('  Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
+                ],
+              ),
+            ),
               _buildFridgeBuilderCard(meals),
             ],
           ),
@@ -2284,7 +3351,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF161922),
+        color: const Color(0xFF16181D),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF252A37)),
       ),
@@ -2312,7 +3379,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    '$dayLabel вЂў ${state.goal}',
+                    '$dayLabel   ${state.goal}',
                     style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
                   ),
                 ),
@@ -2324,7 +3391,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                   showDialog(
                     context: context,
                     builder: (ctx) => AlertDialog(
-                      backgroundColor: const Color(0xFF161922),
+                      backgroundColor: const Color(0xFF16181D),
                       title: const Text('Reset Today?'),
                       content: const Text('Clear all logged calories and macros for today?'),
                       actions: [
@@ -2356,9 +3423,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
             children: [
               Expanded(child: _MacroBar('Protein', state.consumedProteinToday, state.targetProteinG, AppTheme.primaryColor)),
               const SizedBox(width: 10),
-              Expanded(child: _MacroBar('Fat', state.consumedFatToday, state.targetFatG, const Color(0xFFFFAB00))),
+              Expanded(child: _MacroBar('Fat', state.consumedFatToday, state.targetFatG, const Color(0xFF8B5CF6))),
               const SizedBox(width: 10),
-              Expanded(child: _MacroBar('Carbs', state.consumedCarbsToday, state.targetCarbsG, const Color(0xFF29B6F6))),
+              Expanded(child: _MacroBar('Carbs', state.consumedCarbsToday, state.targetCarbsG, const Color(0xFFA78BFA))),
             ],
           ),
           if (state.consumedCaloriesToday > targetKcal) ...[
@@ -2366,10 +3433,10 @@ class _NutritionScreenState extends State<NutritionScreen> {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                icon: const Icon(Icons.shield_rounded, color: Color(0xFFFFAB00)),
+                icon: const Icon(Icons.shield_rounded, color: Color(0xFF8B5CF6)),
                 label: Text(
-                  'Activate Anti-Crash (+${state.consumedCaloriesToday - targetKcal} kcal в†’ 3 days)',
-                  style: const TextStyle(color: Color(0xFFFFAB00), fontSize: 12),
+                  'Activate Anti-Crash (+${state.consumedCaloriesToday - targetKcal} kcal   3 days)',
+                  style: const TextStyle(color: Color(0xFF8B5CF6), fontSize: 12),
                 ),
                 onPressed: () {
                   HapticFeedback.lightImpact();
@@ -2387,7 +3454,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF161922),
+        color: const Color(0xFF16181D),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF252A37)),
       ),
@@ -2396,7 +3463,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
         children: [
           const Row(
             children: [
-              Icon(Icons.qr_code_scanner_rounded, color: Color(0xFF29B6F6)),
+              Icon(Icons.qr_code_scanner_rounded, color: Color(0xFFA78BFA)),
               SizedBox(width: 8),
               Text('Receipt / Barcode / Quick Add', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ],
@@ -2438,7 +3505,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF161922),
+        color: const Color(0xFF16181D),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF252A37)),
       ),
@@ -2477,8 +3544,11 @@ class _NutritionScreenState extends State<NutritionScreen> {
           ...matches.map(
             (f) => ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text('${f.category} вЂў ${f.caloriesPer100g.round()} kcal | P:${f.proteinPer100g.round()} F:${f.fatPer100g.round()} C:${f.carbsPer100g.round()}'),
+              title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: Colors.white)),
+              subtitle: Text(
+                '${f.category} | ${f.caloriesPer100g.round()} kcal | P:${f.proteinPer100g.round()} F:${f.fatPer100g.round()} C:${f.carbsPer100g.round()}',
+                style: const TextStyle(fontSize: 13, color: Color(0xFFA1A1AA)),
+              ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -2491,7 +3561,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                         }
                       });
                     },
-                    child: const Text('+ Fridge', style: TextStyle(fontSize: 12, color: Color(0xFF29B6F6))),
+                    child: const Text('+ Fridge', style: TextStyle(fontSize: 12, color: Color(0xFFA78BFA))),
                   ),
                   IconButton(
                     tooltip: 'Eat 100g',
@@ -2519,7 +3589,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF161922),
+        color: const Color(0xFF16181D),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF252A37)),
       ),
@@ -2537,8 +3607,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 ],
               ),
               TextButton.icon(
-                icon: const Icon(Icons.shopping_cart_outlined, size: 16, color: Color(0xFF29B6F6)),
-                label: const Text('7-Day List', style: TextStyle(fontSize: 12, color: Color(0xFF29B6F6))),
+                icon: const Icon(Icons.shopping_cart_outlined, size: 16, color: Color(0xFFA78BFA)),
+                label: const Text('7-Day List', style: TextStyle(fontSize: 12, color: Color(0xFFA78BFA))),
                 onPressed: () {
                   final Map<String, int> totals = {};
                   for (final m in meals) {
@@ -2546,11 +3616,11 @@ class _NutritionScreenState extends State<NutritionScreen> {
                       totals[i.food.name] = (totals[i.food.name] ?? 0) + (i.grams * 7);
                     }
                   }
-                  final text = totals.entries.map((e) => 'вЂў ${e.key}: ${(e.value / 1000).toStringAsFixed(2)} kg').join('\n');
+                  final text = totals.entries.map((e) => '  ${e.key}: ${(e.value / 1000).toStringAsFixed(2)} kg').join('\n');
                   showDialog(
                     context: context,
                     builder: (ctx) => AlertDialog(
-                      backgroundColor: const Color(0xFF161922),
+                      backgroundColor: const Color(0xFF16181D),
                       title: const Text('7-Day Shopping List'),
                       content: Text(text.isEmpty ? 'Add foods to your fridge first.' : text),
                       actions: [
@@ -2568,6 +3638,16 @@ class _NutritionScreenState extends State<NutritionScreen> {
               ),
             ],
           ),
+          const SizedBox(height: 10),
+          SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(value: 1, label: Text('1 Day')),
+              ButtonSegment(value: 3, label: Text('3 Days')),
+              ButtonSegment(value: 7, label: Text('7 Days')),
+            ],
+            selected: {_planningDays},
+            onSelectionChanged: (v) => setState(() => _planningDays = v.first),
+          ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -2580,13 +3660,44 @@ class _NutritionScreenState extends State<NutritionScreen> {
             }).toList(),
           ),
           const SizedBox(height: 16),
+          if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty ||
+              _fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty ||
+              _fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty ||
+              _fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+            Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF8B5CF6).withValues(alpha: 0.5)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Missing Groceries ($_planningDays-Day Plan)',
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF8B5CF6)),
+                  ),
+                  const SizedBox(height: 4),
+                  if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty)
+                    Text('  Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty)
+                    Text('  Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty)
+                    Text('  Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
+                  if (_fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+                    Text('  Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
+                ],
+              ),
+            ),
           ...meals.map((m) => Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0D0F14),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF252A37)),
+                  color: const Color(0xFF1C1F26),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFF262932)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2597,10 +3708,17 @@ class _NutritionScreenState extends State<NutritionScreen> {
                         Expanded(
                           child: Text(
                             m.title,
-                            style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
                           ),
                         ),
-                        TextButton(
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFFF5A36),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          ),
                           onPressed: () {
                             HapticFeedback.lightImpact();
                             AppState.instance.addConsumedMacros(
@@ -2613,18 +3731,70 @@ class _NutritionScreenState extends State<NutritionScreen> {
                               SnackBar(content: Text('Logged ${m.totalKcal} kcal (P:${m.totalP}g F:${m.totalF}g C:${m.totalC}g)')),
                             );
                           },
-                          child: const Text('Log Meal'),
+                          child: const Text('Log Meal', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                         ),
                       ],
                     ),
-                    Text(
-                      '${m.totalKcal} kcal вЂў P:${m.totalP}g вЂў F:${m.totalF}g вЂў C:${m.totalC}g',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF20232B),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '${m.totalKcal} kcal  |  P: ${m.totalP}g  |  F: ${m.totalF}g  |  C: ${m.totalC}g',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFFA78BFA),
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(m.tip, style: TextStyle(fontSize: 11, color: Colors.grey[400])),
-                    const SizedBox(height: 6),
-                    ...m.items.map((p) => Text('вЂў ${p.food.name}: ${p.grams}g (${p.kcal} kcal)', style: const TextStyle(fontSize: 13))),
+                    const SizedBox(height: 8),
+                    Text(m.tip, style: const TextStyle(fontSize: 13.5, height: 1.45, color: Color(0xFFD4D4D8))),
+                    const SizedBox(height: 10),
+                    ...m.items.map(
+                      (p) => Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '${p.food.name} - ${p.grams}g (${p.kcal} kcal)',
+                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: Colors.white),
+                                  ),
+                                ),
+                                IconButton(
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                  tooltip: 'Swap ingredient',
+                                  icon: const Icon(Icons.autorenew_rounded, size: 18, color: Color(0xFFA78BFA)),
+                                  onPressed: () {
+                                    final alts = _foodDataSource
+                                        .getAll()
+                                        .where((f) => f.category == p.food.category && f.id != p.food.id)
+                                        .toList();
+                                    if (alts.isEmpty) return;
+                                    final next = alts.first;
+                                    setState(() {
+                                      _fridgeFoods.removeWhere((f) => f.id == p.food.id);
+                                      if (!_fridgeFoods.any((f) => f.id == next.id)) {
+                                        _fridgeFoods.add(next);
+                                      }
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Divider(color: Color(0xFF262932), height: 1),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               )),
@@ -2650,20 +3820,26 @@ class _MacroBar extends StatelessWidget {
       children: [
         Text(
           '$label $current/${target}g',
-          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFFF4F4F5),
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         LinearProgressIndicator(
           value: prog,
           backgroundColor: Colors.grey[800],
           color: color,
-          minHeight: 5,
-          borderRadius: BorderRadius.circular(3),
+          minHeight: 7,
+          borderRadius: BorderRadius.circular(4),
         ),
       ],
     );
   }
 }
+
 
 ```
 
@@ -2671,7 +3847,9 @@ class _MacroBar extends StatelessWidget {
 ```dart
 import 'package:flutter/material.dart';
 import '../../core/presentation/theme/app_theme.dart';
+import '../../core/presentation/widgets/premium_card.dart';
 import '../../core/state/app_state.dart';
+import '../workout/biomechanics_diagram.dart';
 
 class ProgressScreen extends StatelessWidget {
   const ProgressScreen({super.key});
@@ -2733,8 +3911,8 @@ class ProgressScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _TonnageStat('Today', '${todayTonnage.round()} kg', AppTheme.primaryColor),
-                _TonnageStat('7 Days', '${weekTonnage.round()} kg', const Color(0xFF29B6F6)),
-                _TonnageStat('All-Time', '${allTimeTonnage.round()} kg', const Color(0xFFFFAB00)),
+                _TonnageStat('7 Days', '${weekTonnage.round()} kg', const Color(0xFFA78BFA)),
+                _TonnageStat('All-Time', '${allTimeTonnage.round()} kg', const Color(0xFF8B5CF6)),
               ],
             ),
           ],
@@ -2780,49 +3958,74 @@ class ProgressScreen extends StatelessWidget {
   }
 
   Widget _buildMuscleHeatmapCard(Map<String, double> load) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Weekly Muscle Heatmap',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            ...load.entries.map((entry) {
-              final percent = (entry.value * 100).round();
-              final color = entry.value >= 0.75
-                  ? AppTheme.primaryColor
-                  : (entry.value >= 0.4 ? AppTheme.secondaryColor : AppTheme.accentOrange);
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w500)),
-                        Text('$percent%', style: TextStyle(color: color, fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    LinearProgressIndicator(
-                      value: entry.value,
-                      backgroundColor: Colors.grey[800],
-                      color: color,
-                      minHeight: 6,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ],
+    return PremiumGlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Body Recovery & Muscle Load (8 Groups)',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 90,
+                height: 190,
+                child: BiomechanicsDiagram(
+                  muscleGroup: 'chest',
+                  forceVector: '',
+                  compactSilhouetteOnly: true,
                 ),
-              );
-            }),
-          ],
-        ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  children: load.entries.map((entry) {
+                    final percent = (entry.value * 100).round();
+                    final Color color;
+                    final String status;
+                    if (entry.value <= 0.35) {
+                      color = AppTheme.primaryColor;
+                      status = 'Ready';
+                    } else if (entry.value <= 0.75) {
+                      color = const Color(0xFFFF9F0A);
+                      status = 'Recovering';
+                    } else {
+                      color = const Color(0xFFFA114F);
+                      status = 'Rest Needed';
+                    }
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(entry.key, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+                              Text('$percent%   $status', style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 11)),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          LinearProgressIndicator(
+                            value: entry.value,
+                            backgroundColor: Colors.grey[800],
+                            color: color,
+                            minHeight: 5,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -2851,7 +4054,7 @@ class ProgressScreen extends StatelessWidget {
                     children: [
                       Expanded(child: Text(s.exerciseName, overflow: TextOverflow.ellipsis)),
                       Text(
-                        '${s.weightKg} kg Г— ${s.reps}',
+                        '${s.weightKg} kg   ${s.reps}',
                         style: const TextStyle(color: AppTheme.primaryColor, fontWeight: FontWeight.bold),
                       ),
                     ],
@@ -2891,6 +4094,7 @@ class _TonnageStat extends StatelessWidget {
     );
   }
 }
+
 
 ```
 
@@ -2948,32 +4152,32 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         title: 'Muscle Growth: Mechanical Tension & mTOR',
         summary: 'Muscles grow when high mechanical tension is applied close to failure, signaling fibers to adapt.',
         geek: '1. Mechanical Tension: When a muscle contracts against heavy resistance, mechanosensors on the sarcolemma (integrins and focal adhesion kinase, FAK) convert physical force into chemical signals.\n\n'
-            '2. mTORC1 Pathway: This mechanical signal activates the mTORC1 (mechanistic Target of Rapamycin Complex 1) pathway, which directly upregulates ribosomal biogenesis and muscle protein synthesis (MPS) for 24вЂ“48 hours.\n\n'
-            '3. Practical Takeaway: Train within 1вЂ“3 reps of failure (RIR 1вЂ“3) on 10вЂ“20 weekly sets per muscle group. Chasing "the burn" with light weights is far less effective than progressive overload.',
+            '2. mTORC1 Pathway: This mechanical signal activates the mTORC1 (mechanistic Target of Rapamycin Complex 1) pathway, which directly upregulates ribosomal biogenesis and muscle protein synthesis (MPS) for 24-48 hours.\n\n'
+            '3. Practical Takeaway: Train within 1-3 reps of failure (RIR 1-3) on 10-20 weekly sets per muscle group. Chasing "the burn" with light weights is far less effective than progressive overload.',
       ),
       (
         tag: 'DIGESTION',
         title: 'Protein & Carb Digestion Biochemistry',
         summary: 'How food turns into muscle fuel: amino acids rebuild tissue while glucose refills glycogen.',
         geek: '1. Protein Breakdown: Digestion starts in the stomach where hydrochloric acid denatures proteins and pepsin cleaves them into polypeptides. In the small intestine, trypsin and chymotrypsin break them down into di/tripeptides and free amino acids.\n\n'
-            '2. The Leucine Trigger: Leucine (~2.5вЂ“3g per meal, roughly 30вЂ“40g of complete protein) acts as the key that turns on MPS.\n\n'
+            '2. The Leucine Trigger: Leucine (~2.5-3g per meal, roughly 30-40g of complete protein) acts as the key that turns on MPS.\n\n'
             '3. Carbohydrates & Insulin: Starches break down into glucose, raising blood insulin. Insulin is strongly anti-catabolic: it inhibits muscle protein breakdown (MPB) and drives glucose into muscle glycogen stores.',
       ),
       (
         tag: 'BIOMECHANICS',
         title: 'Leverage, Moment Arm & Resistance Profile',
         summary: 'Changing bench angle or grip width shifts torque to different muscle fibers.',
-        geek: '1. Torque Formula: Torque = Force Г— Moment Arm. Maximum mechanical tension on a muscle occurs when the line of force is perpendicular (90В°) to the lever arm.\n\n'
+        geek: '1. Torque Formula: Torque = Force x Moment Arm. Maximum mechanical tension on a muscle occurs when the line of force is perpendicular (90 deg) to the lever arm.\n\n'
             '2. Stretch-Mediated Hypertrophy: Training a muscle at long sarcomere lengths (the stretched bottom position of incline curls, RDLs, or overhead triceps extensions) stimulates longitudinal sarcomere addition.\n\n'
-            '3. Joint Safety: Keep shoulder abduction at 45вЂ“60В° during pressing to protect the anterior glenohumeral capsule and labrum.',
+            '3. Joint Safety: Keep shoulder abduction at 45-60 deg during pressing to protect the anterior glenohumeral capsule and labrum.',
       ),
       (
         tag: 'FAT LOSS',
         title: 'Lipolysis & Preserving Muscle in a Deficit',
-        summary: 'A 300вЂ“500 kcal deficit with 1.8вЂ“2.2 g/kg protein forces the body to burn fat instead of muscle.',
+        summary: 'A 300-500 kcal deficit with 1.8-2.2 g/kg protein forces the body to burn fat instead of muscle.',
         geek: '1. Lipolysis: A caloric deficit lowers baseline insulin and elevates catecholamines (epinephrine/norepinephrine), activating hormone-sensitive lipase (HSL) to mobilize triglycerides from fat cells.\n\n'
             '2. Beta-Oxidation: Free fatty acids are transported via carnitine into mitochondria to be oxidized for ATP.\n\n'
-            '3. Muscle Preservation: Keeping protein at 1.8вЂ“2.2 g/kg and maintaining heavy resistance training signals the body that muscle tissue is essential, preventing lean mass loss.',
+            '3. Muscle Preservation: Keeping protein at 1.8-2.2 g/kg and maintaining heavy resistance training signals the body that muscle tissue is essential, preventing lean mass loss.',
       ),
     ];
 
@@ -2993,7 +4197,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
             final cleanAbs = rawAbs.replaceAll(RegExp(r'<[^>]*>'), '').trim();
             if (cleanAbs.isNotEmpty) {
               combined.add((
-                tag: 'BIO вЂў $year',
+                tag: 'BIO  |  $year',
                 title: title,
                 summary: journal,
                 geek: cleanAbs,
@@ -3167,7 +4371,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
             final cleanAbstract = rawAbstract.replaceAll(RegExp(r'<[^>]*>'), '').trim();
 
             return _ArticleCard(
-              tag: 'STUDY вЂў $year',
+              tag: 'STUDY  |  $year',
               title: title,
               summary: journal,
               geek: cleanAbstract.isNotEmpty
@@ -3312,6 +4516,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             segments: const [
               ButtonSegment(value: 'hypertrophy', label: Text('Muscle')),
               ButtonSegment(value: 'fatLoss', label: Text('Fat Loss')),
+              ButtonSegment(value: 'recomp', label: Text('Cut / Recomp')),
               ButtonSegment(value: 'balance', label: Text('Balance')),
             ],
             selected: {_goal},

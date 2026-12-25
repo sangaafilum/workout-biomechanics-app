@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
-/// Анимированный превью-виджет упражнения (циклично переключает старт/финиш кадры как GIF)
+///    -    (     /      GIF)
 class AnimatedExercisePreview extends StatefulWidget {
   final List<String> imageUrls;
 

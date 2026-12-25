@@ -33,8 +33,8 @@ class DailyWorkoutPlan {
 class WorkoutGeneratorService {
   static String _getMesocyclePhase(int weekNumber) {
     final weekInBlock = ((weekNumber - 1) % 8) + 1;
-    if (weekInBlock <= 2) return 'Week $weekInBlock/8: Ramp-Up (RIR 2–3)';
-    if (weekInBlock <= 6) return 'Week $weekInBlock/8: Progressive Overload (RIR 1–2)';
+    if (weekInBlock <= 2) return 'Week $weekInBlock/8: Ramp-Up (RIR 2-3)';
+    if (weekInBlock <= 6) return 'Week $weekInBlock/8: Progressive Overload (RIR 1-2)';
     if (weekInBlock == 7) return 'Week 7/8: Peak Intensity';
     return 'Week 8/8: Deload (-30% volume)';
   }
@@ -83,7 +83,7 @@ class WorkoutGeneratorService {
     final hydrationMl = (weightKg * 11.0).round().clamp(500, 1500);
 
     return DailyWorkoutPlan(
-      splitTitle: 'Periodized Split • ${goal.toUpperCase()}',
+      splitTitle: 'Periodized Split  |  ${goal.toUpperCase()}',
       mesocyclePhase: phase,
       exercises: planned,
       estimatedMinutes: estimatedMinutes,

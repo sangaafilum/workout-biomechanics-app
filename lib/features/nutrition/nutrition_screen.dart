@@ -194,9 +194,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
         final meals = _buildSmartMeals(state);
 
         return Scaffold(
-          backgroundColor: const Color(0xFF0D0F14),
+          backgroundColor: const Color(0xFF0B0C0E),
           appBar: AppBar(
-            backgroundColor: const Color(0xFF0D0F14),
+            backgroundColor: const Color(0xFF0B0C0E),
             title: const Text('Nutrition & Meal Calculator'),
           ),
           body: ListView(
@@ -212,26 +212,26 @@ class _NutritionScreenState extends State<NutritionScreen> {
               margin: const EdgeInsets.only(bottom: 14),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFAB00).withValues(alpha: 0.12),
+                color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFFFAB00).withValues(alpha: 0.5)),
+                border: Border.all(color: const Color(0xFF8B5CF6).withValues(alpha: 0.5)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Missing Groceries ($_planningDays-Day Plan)',
-                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFFFAB00)),
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF8B5CF6)),
                   ),
                   const SizedBox(height: 4),
                   if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty)
-                    Text('• Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
+                    Text('  Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
                   if (_fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty)
-                    Text('• Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
+                    Text('  Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
                   if (_fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty)
-                    Text('• Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
+                    Text('  Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
                   if (_fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
-                    Text('• Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
+                    Text('  Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
                 ],
               ),
             ),
@@ -245,26 +245,26 @@ class _NutritionScreenState extends State<NutritionScreen> {
               margin: const EdgeInsets.only(bottom: 14),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFAB00).withValues(alpha: 0.12),
+                color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFFFAB00).withValues(alpha: 0.5)),
+                border: Border.all(color: const Color(0xFF8B5CF6).withValues(alpha: 0.5)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Missing Groceries ($_planningDays-Day Plan)',
-                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFFFAB00)),
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF8B5CF6)),
                   ),
                   const SizedBox(height: 4),
                   if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty)
-                    Text('• Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
+                    Text('  Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
                   if (_fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty)
-                    Text('• Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
+                    Text('  Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
                   if (_fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty)
-                    Text('• Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
+                    Text('  Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
                   if (_fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
-                    Text('• Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
+                    Text('  Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
                 ],
               ),
             ),
@@ -278,26 +278,26 @@ class _NutritionScreenState extends State<NutritionScreen> {
               margin: const EdgeInsets.only(bottom: 14),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFAB00).withValues(alpha: 0.12),
+                color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFFFAB00).withValues(alpha: 0.5)),
+                border: Border.all(color: const Color(0xFF8B5CF6).withValues(alpha: 0.5)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Missing Groceries ($_planningDays-Day Plan)',
-                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFFFAB00)),
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF8B5CF6)),
                   ),
                   const SizedBox(height: 4),
                   if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty)
-                    Text('• Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
+                    Text('  Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
                   if (_fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty)
-                    Text('• Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
+                    Text('  Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
                   if (_fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty)
-                    Text('• Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
+                    Text('  Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
                   if (_fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
-                    Text('• Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
+                    Text('  Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
                 ],
               ),
             ),
@@ -317,7 +317,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF161922),
+        color: const Color(0xFF16181D),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF252A37)),
       ),
@@ -345,7 +345,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    '$dayLabel • ${state.goal}',
+                    '$dayLabel   ${state.goal}',
                     style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
                   ),
                 ),
@@ -357,7 +357,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                   showDialog(
                     context: context,
                     builder: (ctx) => AlertDialog(
-                      backgroundColor: const Color(0xFF161922),
+                      backgroundColor: const Color(0xFF16181D),
                       title: const Text('Reset Today?'),
                       content: const Text('Clear all logged calories and macros for today?'),
                       actions: [
@@ -389,9 +389,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
             children: [
               Expanded(child: _MacroBar('Protein', state.consumedProteinToday, state.targetProteinG, AppTheme.primaryColor)),
               const SizedBox(width: 10),
-              Expanded(child: _MacroBar('Fat', state.consumedFatToday, state.targetFatG, const Color(0xFFFFAB00))),
+              Expanded(child: _MacroBar('Fat', state.consumedFatToday, state.targetFatG, const Color(0xFF8B5CF6))),
               const SizedBox(width: 10),
-              Expanded(child: _MacroBar('Carbs', state.consumedCarbsToday, state.targetCarbsG, const Color(0xFF29B6F6))),
+              Expanded(child: _MacroBar('Carbs', state.consumedCarbsToday, state.targetCarbsG, const Color(0xFFA78BFA))),
             ],
           ),
           if (state.consumedCaloriesToday > targetKcal) ...[
@@ -399,10 +399,10 @@ class _NutritionScreenState extends State<NutritionScreen> {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                icon: const Icon(Icons.shield_rounded, color: Color(0xFFFFAB00)),
+                icon: const Icon(Icons.shield_rounded, color: Color(0xFF8B5CF6)),
                 label: Text(
-                  'Activate Anti-Crash (+${state.consumedCaloriesToday - targetKcal} kcal → 3 days)',
-                  style: const TextStyle(color: Color(0xFFFFAB00), fontSize: 12),
+                  'Activate Anti-Crash (+${state.consumedCaloriesToday - targetKcal} kcal   3 days)',
+                  style: const TextStyle(color: Color(0xFF8B5CF6), fontSize: 12),
                 ),
                 onPressed: () {
                   HapticFeedback.lightImpact();
@@ -420,7 +420,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF161922),
+        color: const Color(0xFF16181D),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF252A37)),
       ),
@@ -429,7 +429,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
         children: [
           const Row(
             children: [
-              Icon(Icons.qr_code_scanner_rounded, color: Color(0xFF29B6F6)),
+              Icon(Icons.qr_code_scanner_rounded, color: Color(0xFFA78BFA)),
               SizedBox(width: 8),
               Text('Receipt / Barcode / Quick Add', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ],
@@ -471,7 +471,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF161922),
+        color: const Color(0xFF16181D),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF252A37)),
       ),
@@ -510,8 +510,11 @@ class _NutritionScreenState extends State<NutritionScreen> {
           ...matches.map(
             (f) => ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text('${f.category} • ${f.caloriesPer100g.round()} kcal | P:${f.proteinPer100g.round()} F:${f.fatPer100g.round()} C:${f.carbsPer100g.round()}'),
+              title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, color: Colors.white)),
+              subtitle: Text(
+                '${f.category} | ${f.caloriesPer100g.round()} kcal | P:${f.proteinPer100g.round()} F:${f.fatPer100g.round()} C:${f.carbsPer100g.round()}',
+                style: const TextStyle(fontSize: 13, color: Color(0xFFA1A1AA)),
+              ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -524,7 +527,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                         }
                       });
                     },
-                    child: const Text('+ Fridge', style: TextStyle(fontSize: 12, color: Color(0xFF29B6F6))),
+                    child: const Text('+ Fridge', style: TextStyle(fontSize: 12, color: Color(0xFFA78BFA))),
                   ),
                   IconButton(
                     tooltip: 'Eat 100g',
@@ -552,7 +555,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF161922),
+        color: const Color(0xFF16181D),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF252A37)),
       ),
@@ -570,8 +573,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 ],
               ),
               TextButton.icon(
-                icon: const Icon(Icons.shopping_cart_outlined, size: 16, color: Color(0xFF29B6F6)),
-                label: const Text('7-Day List', style: TextStyle(fontSize: 12, color: Color(0xFF29B6F6))),
+                icon: const Icon(Icons.shopping_cart_outlined, size: 16, color: Color(0xFFA78BFA)),
+                label: const Text('7-Day List', style: TextStyle(fontSize: 12, color: Color(0xFFA78BFA))),
                 onPressed: () {
                   final Map<String, int> totals = {};
                   for (final m in meals) {
@@ -579,11 +582,11 @@ class _NutritionScreenState extends State<NutritionScreen> {
                       totals[i.food.name] = (totals[i.food.name] ?? 0) + (i.grams * 7);
                     }
                   }
-                  final text = totals.entries.map((e) => '• ${e.key}: ${(e.value / 1000).toStringAsFixed(2)} kg').join('\n');
+                  final text = totals.entries.map((e) => '  ${e.key}: ${(e.value / 1000).toStringAsFixed(2)} kg').join('\n');
                   showDialog(
                     context: context,
                     builder: (ctx) => AlertDialog(
-                      backgroundColor: const Color(0xFF161922),
+                      backgroundColor: const Color(0xFF16181D),
                       title: const Text('7-Day Shopping List'),
                       content: Text(text.isEmpty ? 'Add foods to your fridge first.' : text),
                       actions: [
@@ -631,36 +634,36 @@ class _NutritionScreenState extends State<NutritionScreen> {
               margin: const EdgeInsets.only(bottom: 14),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFAB00).withValues(alpha: 0.12),
+                color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFFFAB00).withValues(alpha: 0.5)),
+                border: Border.all(color: const Color(0xFF8B5CF6).withValues(alpha: 0.5)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Missing Groceries ($_planningDays-Day Plan)',
-                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFFFAB00)),
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF8B5CF6)),
                   ),
                   const SizedBox(height: 4),
                   if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty)
-                    Text('• Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
+                    Text('  Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
                   if (_fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty)
-                    Text('• Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
+                    Text('  Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
                   if (_fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty)
-                    Text('• Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
+                    Text('  Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
                   if (_fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
-                    Text('• Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
+                    Text('  Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
                 ],
               ),
             ),
           ...meals.map((m) => Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0D0F14),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF252A37)),
+                  color: const Color(0xFF1C1F26),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFF262932)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -671,10 +674,17 @@ class _NutritionScreenState extends State<NutritionScreen> {
                         Expanded(
                           child: Text(
                             m.title,
-                            style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white),
                           ),
                         ),
-                        TextButton(
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFFF5A36),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          ),
                           onPressed: () {
                             HapticFeedback.lightImpact();
                             AppState.instance.addConsumedMacros(
@@ -687,43 +697,67 @@ class _NutritionScreenState extends State<NutritionScreen> {
                               SnackBar(content: Text('Logged ${m.totalKcal} kcal (P:${m.totalP}g F:${m.totalF}g C:${m.totalC}g)')),
                             );
                           },
-                          child: const Text('Log Meal'),
+                          child: const Text('Log Meal', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                         ),
                       ],
                     ),
-                    Text(
-                      '${m.totalKcal} kcal • P:${m.totalP}g • F:${m.totalF}g • C:${m.totalC}g',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF20232B),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '${m.totalKcal} kcal  |  P: ${m.totalP}g  |  F: ${m.totalF}g  |  C: ${m.totalC}g',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFFA78BFA),
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(m.tip, style: TextStyle(fontSize: 11, color: Colors.grey[400])),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
+                    Text(m.tip, style: const TextStyle(fontSize: 13.5, height: 1.45, color: Color(0xFFD4D4D8))),
+                    const SizedBox(height: 10),
                     ...m.items.map(
-                      (p) => Row(
+                      (p) => Column(
                         children: [
-                          Expanded(
-                            child: Text('• ${p.food.name}: ${p.grams}g (${p.kcal} kcal)', style: const TextStyle(fontSize: 13)),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '${p.food.name} - ${p.grams}g (${p.kcal} kcal)',
+                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: Colors.white),
+                                  ),
+                                ),
+                                IconButton(
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                  tooltip: 'Swap ingredient',
+                                  icon: const Icon(Icons.autorenew_rounded, size: 18, color: Color(0xFFA78BFA)),
+                                  onPressed: () {
+                                    final alts = _foodDataSource
+                                        .getAll()
+                                        .where((f) => f.category == p.food.category && f.id != p.food.id)
+                                        .toList();
+                                    if (alts.isEmpty) return;
+                                    final next = alts.first;
+                                    setState(() {
+                                      _fridgeFoods.removeWhere((f) => f.id == p.food.id);
+                                      if (!_fridgeFoods.any((f) => f.id == next.id)) {
+                                        _fridgeFoods.add(next);
+                                      }
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
                           ),
-                          IconButton(
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                            tooltip: 'Swap ingredient',
-                            icon: const Icon(Icons.autorenew_rounded, size: 16, color: Color(0xFF29B6F6)),
-                            onPressed: () {
-                              final alts = _foodDataSource
-                                  .getAll()
-                                  .where((f) => f.category == p.food.category && f.id != p.food.id)
-                                  .toList();
-                              if (alts.isEmpty) return;
-                              final next = alts.first;
-                              setState(() {
-                                _fridgeFoods.removeWhere((f) => f.id == p.food.id);
-                                if (!_fridgeFoods.any((f) => f.id == next.id)) {
-                                  _fridgeFoods.add(next);
-                                }
-                              });
-                            },
-                          ),
+                          const Divider(color: Color(0xFF262932), height: 1),
                         ],
                       ),
                     ),
@@ -752,17 +786,23 @@ class _MacroBar extends StatelessWidget {
       children: [
         Text(
           '$label $current/${target}g',
-          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFFF4F4F5),
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         LinearProgressIndicator(
           value: prog,
           backgroundColor: Colors.grey[800],
           color: color,
-          minHeight: 5,
-          borderRadius: BorderRadius.circular(3),
+          minHeight: 7,
+          borderRadius: BorderRadius.circular(4),
         ),
       ],
     );
   }
 }
+

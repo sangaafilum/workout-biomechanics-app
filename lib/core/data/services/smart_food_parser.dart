@@ -1,4 +1,4 @@
-/// Локальный парсер чеков, штрихкодов и текстового ввода продуктов
+///      ,          
 class SmartFoodParser {
   static const Map<String, String> _barcodeMap = {
     '4601234567890': 'chicken_breast',
@@ -9,19 +9,19 @@ class SmartFoodParser {
   };
 
   static const Map<String, List<String>> _keywords = {
-    'chicken_breast': ['chicken', 'курица', 'грудка', 'филе'],
-    'turkey_breast': ['turkey', 'индейка'],
-    'eggs': ['egg', 'яйца', 'яйцо'],
-    'cottage_cheese': ['cottage', 'творог'],
-    'buckwheat': ['buckwheat', 'гречка'],
-    'rice': ['rice', 'рис'],
-    'oatmeal': ['oat', 'овсянка', 'геркулес'],
-    'pasta': ['pasta', 'макароны', 'спагетти'],
-    'olive_oil': ['oil', 'масло'],
-    'vegetables_mix': ['veg', 'tomato', 'cucumber', 'овощи', 'помидор', 'огурец'],
+    'chicken_breast': ['chicken', ' ', ' ', ' '],
+    'turkey_breast': ['turkey', ' '],
+    'eggs': ['egg', ' ', ' '],
+    'cottage_cheese': ['cottage', ' '],
+    'buckwheat': ['buckwheat', ' '],
+    'rice': ['rice', ' '],
+    'oatmeal': ['oat', ' ', ' '],
+    'pasta': ['pasta', ' ', ' '],
+    'olive_oil': ['oil', ' '],
+    'vegetables_mix': ['veg', 'tomato', 'cucumber', ' ', ' ', ' '],
   };
 
-  /// Распознаёт продукты из текста чека, штрихкода или списка
+  ///          ,      
   static List<String> parseInput(String rawInput) {
     final trimmed = rawInput.trim();
     if (trimmed.isEmpty) return [];

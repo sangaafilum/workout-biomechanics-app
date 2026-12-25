@@ -10,7 +10,7 @@ class ProFeatureBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFFFFD54F), Color(0xFFFFAB00)]),
+        gradient: const LinearGradient(colors: [Color(0xFF8B5CF6), Color(0xFF8B5CF6)]),
         borderRadius: BorderRadius.circular(6),
       ),
       child: const Text(
@@ -31,7 +31,7 @@ class ProGate extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF161922),
+        backgroundColor: const Color(0xFF16181D),
         title: const Row(
           children: [
             ProFeatureBadge(),
@@ -66,3 +66,4 @@ class ProGate extends StatelessWidget {
     );
   }
 }
+

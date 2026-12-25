@@ -52,6 +52,8 @@ class AppState extends ChangeNotifier {
   int _rolloverExcessKcal = 0;
   bool _isDeload = false;
   bool _isPro = true;
+  String _experienceLevel = 'Intermediate'; // 'Beginner' | 'Intermediate' | 'Pro'
+  String _readinessState = 'In Rhythm'; // 'In Rhythm' | 'Break 1-2w' | 'Break >2w' | '2nd Day'
   int _currentWeek = 1;
   List<LoggedSet> _loggedSets = [];
   List<Map<String, dynamic>> _customPlans = [];
@@ -115,6 +117,14 @@ class AppState extends ChangeNotifier {
   }
   bool get isDeload => _isDeload;
   bool get isPro => _isPro;
+  String get experienceLevel => _experienceLevel;
+  String get readinessState => _readinessState;
+
+  void setExperienceAndReadiness({String? experience, String? readiness}) {
+    if (experience != null) _experienceLevel = experience;
+    if (readiness != null) _readinessState = readiness;
+    notifyListeners();
+  }
 
   Future<void> setPro(bool value) async {
     _isPro = value;
@@ -303,15 +313,39 @@ class AppState extends ChangeNotifier {
   }
 
   Map<String, double> get weeklyMuscleLoad {
-    final Map<String, int> counts = {};
+    final Map<String, int> counts = {
+      'Chest': 0,
+      'Back': 0,
+      'Quads': 0,
+      'Hamstrings & Glutes': 0,
+      'Shoulders': 0,
+      'Biceps': 0,
+      'Triceps': 0,
+      'Abs & Core': 0,
+    };
     final weekAgo = DateTime.now().subtract(const Duration(days: 7));
     for (final s in _loggedSets) {
       if (s.timestamp.isAfter(weekAgo)) {
-        counts[s.muscleGroup] = (counts[s.muscleGroup] ?? 0) + 1;
+        final m = s.muscleGroup.toLowerCase();
+        final n = s.exerciseName.toLowerCase();
+        if (m.contains('chest') || n.contains('bench')) {
+          counts['Chest'] = counts['Chest']! + 1;
+        } else if (m.contains('back') || n.contains('row') || n.contains('pulldown')) {
+          counts['Back'] = counts['Back']! + 1;
+        } else if (n.contains('glute') || n.contains('hip') || n.contains('rdl') || n.contains('curl')) {
+          counts['Hamstrings & Glutes'] = counts['Hamstrings & Glutes']! + 1;
+        } else if (m.contains('leg') || n.contains('squat')) {
+          counts['Quads'] = counts['Quads']! + 1;
+        } else if (m.contains('shoulder') || n.contains('raise') || n.contains('press')) {
+          counts['Shoulders'] = counts['Shoulders']! + 1;
+        } else if (n.contains('tricep') || n.contains('pushdown')) {
+          counts['Triceps'] = counts['Triceps']! + 1;
+        } else if (m.contains('arm') || n.contains('bicep')) {
+          counts['Biceps'] = counts['Biceps']! + 1;
+        } else {
+          counts['Abs & Core'] = counts['Abs & Core']! + 1;
+        }
       }
-    }
-    if (counts.isEmpty) {
-      return {'Chest': 0.0, 'Back': 0.0, 'Legs': 0.0, 'Shoulders': 0.0};
     }
     return counts.map((k, v) => MapEntry(k, (v / 12.0).clamp(0.0, 1.0)));
   }
@@ -336,8 +370,8 @@ class AppState extends ChangeNotifier {
     final last = getLastSetForExercise(exerciseName);
     if (last == null) return null;
     if (last.reps >= 12) {
-      return '${last.weightKg + 2.5} kg × 8–10';
+      return '${last.weightKg + 2.5} kg x 8-10';
     }
-    return '${last.weightKg} kg × ${last.reps + 1}';
+    return '${last.weightKg} kg x ${last.reps + 1}';
   }
 }

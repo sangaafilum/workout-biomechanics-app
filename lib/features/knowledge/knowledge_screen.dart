@@ -50,32 +50,32 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
         title: 'Muscle Growth: Mechanical Tension & mTOR',
         summary: 'Muscles grow when high mechanical tension is applied close to failure, signaling fibers to adapt.',
         geek: '1. Mechanical Tension: When a muscle contracts against heavy resistance, mechanosensors on the sarcolemma (integrins and focal adhesion kinase, FAK) convert physical force into chemical signals.\n\n'
-            '2. mTORC1 Pathway: This mechanical signal activates the mTORC1 (mechanistic Target of Rapamycin Complex 1) pathway, which directly upregulates ribosomal biogenesis and muscle protein synthesis (MPS) for 24–48 hours.\n\n'
-            '3. Practical Takeaway: Train within 1–3 reps of failure (RIR 1–3) on 10–20 weekly sets per muscle group. Chasing "the burn" with light weights is far less effective than progressive overload.',
+            '2. mTORC1 Pathway: This mechanical signal activates the mTORC1 (mechanistic Target of Rapamycin Complex 1) pathway, which directly upregulates ribosomal biogenesis and muscle protein synthesis (MPS) for 24-48 hours.\n\n'
+            '3. Practical Takeaway: Train within 1-3 reps of failure (RIR 1-3) on 10-20 weekly sets per muscle group. Chasing "the burn" with light weights is far less effective than progressive overload.',
       ),
       (
         tag: 'DIGESTION',
         title: 'Protein & Carb Digestion Biochemistry',
         summary: 'How food turns into muscle fuel: amino acids rebuild tissue while glucose refills glycogen.',
         geek: '1. Protein Breakdown: Digestion starts in the stomach where hydrochloric acid denatures proteins and pepsin cleaves them into polypeptides. In the small intestine, trypsin and chymotrypsin break them down into di/tripeptides and free amino acids.\n\n'
-            '2. The Leucine Trigger: Leucine (~2.5–3g per meal, roughly 30–40g of complete protein) acts as the key that turns on MPS.\n\n'
+            '2. The Leucine Trigger: Leucine (~2.5-3g per meal, roughly 30-40g of complete protein) acts as the key that turns on MPS.\n\n'
             '3. Carbohydrates & Insulin: Starches break down into glucose, raising blood insulin. Insulin is strongly anti-catabolic: it inhibits muscle protein breakdown (MPB) and drives glucose into muscle glycogen stores.',
       ),
       (
         tag: 'BIOMECHANICS',
         title: 'Leverage, Moment Arm & Resistance Profile',
         summary: 'Changing bench angle or grip width shifts torque to different muscle fibers.',
-        geek: '1. Torque Formula: Torque = Force × Moment Arm. Maximum mechanical tension on a muscle occurs when the line of force is perpendicular (90°) to the lever arm.\n\n'
+        geek: '1. Torque Formula: Torque = Force x Moment Arm. Maximum mechanical tension on a muscle occurs when the line of force is perpendicular (90 deg) to the lever arm.\n\n'
             '2. Stretch-Mediated Hypertrophy: Training a muscle at long sarcomere lengths (the stretched bottom position of incline curls, RDLs, or overhead triceps extensions) stimulates longitudinal sarcomere addition.\n\n'
-            '3. Joint Safety: Keep shoulder abduction at 45–60° during pressing to protect the anterior glenohumeral capsule and labrum.',
+            '3. Joint Safety: Keep shoulder abduction at 45-60 deg during pressing to protect the anterior glenohumeral capsule and labrum.',
       ),
       (
         tag: 'FAT LOSS',
         title: 'Lipolysis & Preserving Muscle in a Deficit',
-        summary: 'A 300–500 kcal deficit with 1.8–2.2 g/kg protein forces the body to burn fat instead of muscle.',
+        summary: 'A 300-500 kcal deficit with 1.8-2.2 g/kg protein forces the body to burn fat instead of muscle.',
         geek: '1. Lipolysis: A caloric deficit lowers baseline insulin and elevates catecholamines (epinephrine/norepinephrine), activating hormone-sensitive lipase (HSL) to mobilize triglycerides from fat cells.\n\n'
             '2. Beta-Oxidation: Free fatty acids are transported via carnitine into mitochondria to be oxidized for ATP.\n\n'
-            '3. Muscle Preservation: Keeping protein at 1.8–2.2 g/kg and maintaining heavy resistance training signals the body that muscle tissue is essential, preventing lean mass loss.',
+            '3. Muscle Preservation: Keeping protein at 1.8-2.2 g/kg and maintaining heavy resistance training signals the body that muscle tissue is essential, preventing lean mass loss.',
       ),
     ];
 
@@ -95,7 +95,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
             final cleanAbs = rawAbs.replaceAll(RegExp(r'<[^>]*>'), '').trim();
             if (cleanAbs.isNotEmpty) {
               combined.add((
-                tag: 'BIO • $year',
+                tag: 'BIO  |  $year',
                 title: title,
                 summary: journal,
                 geek: cleanAbs,
@@ -269,7 +269,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
             final cleanAbstract = rawAbstract.replaceAll(RegExp(r'<[^>]*>'), '').trim();
 
             return _ArticleCard(
-              tag: 'STUDY • $year',
+              tag: 'STUDY  |  $year',
               title: title,
               summary: journal,
               geek: cleanAbstract.isNotEmpty
