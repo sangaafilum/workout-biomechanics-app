@@ -1,0 +1,142 @@
+{
+  "version": "1.0",
+  "cycle_length_weeks": 8,
+  "goals": {
+    "muscle_gain": {
+      "label": "Muscle Gain",
+      "sets_compound": 4,
+      "sets_isolation": 3,
+      "reps_compound": "6-10",
+      "reps_isolation": "10-12",
+      "rest_sec_male": 120,
+      "rest_sec_female": 90,
+      "water_ml_per_kg": 8.5,
+      "superset_enabled": false,
+      "progression_rule": "Reach top of rep range with RIR 1-2, then add +2.5 kg (upper) or +5 kg (lower)."
+    },
+    "fat_loss": {
+      "label": "Fat Loss",
+      "sets_compound": 3,
+      "sets_isolation": 3,
+      "reps_compound": "12-15",
+      "reps_isolation": "15-20",
+      "rest_sec_male": 50,
+      "rest_sec_female": 40,
+      "water_ml_per_kg": 10.5,
+      "superset_enabled": true,
+      "progression_rule": "Keep rest minimal and tempo high. Increase weight only with strict form."
+    },
+    "recomp_cut": {
+      "label": "Recomp / Cut",
+      "sets_compound": 3,
+      "sets_isolation": 2,
+      "reps_compound": "8-10",
+      "reps_isolation": "12-15",
+      "rest_sec_male": 90,
+      "rest_sec_female": 70,
+      "water_ml_per_kg": 9.5,
+      "superset_enabled": false,
+      "progression_rule": "Maintain working weights while reducing volume ~20% to protect CNS."
+    },
+    "balance": {
+      "label": "Balance & Health",
+      "sets_compound": 3,
+      "sets_isolation": 3,
+      "reps_compound": "10-12",
+      "reps_isolation": "12-15",
+      "rest_sec_male": 75,
+      "rest_sec_female": 60,
+      "water_ml_per_kg": 7.5,
+      "superset_enabled": false,
+      "progression_rule": "Smooth progression (RIR 2-3). Focus on symmetry, posture, and control."
+    }
+  },
+  "mesocycle_phases": [
+    { "week": 1, "name": "Base / Ramp-Up", "volume_mult": 0.85, "rir": "3", "note": "Tendon adaptation and technique." },
+    { "week": 2, "name": "Accumulation I", "volume_mult": 1.0, "rir": "2", "note": "Establish working weights." },
+    { "week": 3, "name": "Accumulation II", "volume_mult": 1.0, "rir": "2", "note": "Add 1-2 reps over last week." },
+    { "week": 4, "name": "Overload I", "volume_mult": 1.15, "rir": "1-2", "note": "Increase load on compound lifts." },
+    { "week": 5, "name": "Overload II", "volume_mult": 1.15, "rir": "1", "note": "Strict eccentric control." },
+    { "week": 6, "name": "Peak Intensity", "volume_mult": 1.25, "rir": "0-1", "note": "Peak week of the block." },
+    { "week": 7, "name": "Metabolic Stress", "volume_mult": 1.1, "rir": "1", "note": "1-sec pause at peak contraction." },
+    { "week": 8, "name": "Deload", "volume_mult": 0.6, "rir": "4", "note": "Reduce weight by 25% and sets for CNS recovery." }
+  ],
+  "exercise_rotation_pools": {
+    "horizontal_push": [
+      { "id": "barbell_bench_press", "name": "Barbell Bench Press", "tier": "compound", "target": "chest" },
+      { "id": "incline_dumbbell_press", "name": "Incline Dumbbell Press (30°)", "tier": "compound", "target": "chest" },
+      { "id": "hammer_chest_press", "name": "Machine Chest Press", "tier": "compound", "target": "chest" },
+      { "id": "weighted_dips", "name": "Weighted Chest Dips", "tier": "compound", "target": "chest" }
+    ],
+    "vertical_pull": [
+      { "id": "lat_pulldown_wide", "name": "Wide-Grip Lat Pulldown", "tier": "compound", "target": "lats" },
+      { "id": "pull_ups", "name": "Pull-Ups", "tier": "compound", "target": "lats" },
+      { "id": "lat_pulldown_neutral", "name": "Neutral-Grip Lat Pulldown", "tier": "compound", "target": "lats" },
+      { "id": "lat_pulldown_underhand", "name": "Underhand Lat Pulldown", "tier": "compound", "target": "lats" }
+    ],
+    "horizontal_pull": [
+      { "id": "seated_cable_row", "name": "Seated Cable Row", "tier": "compound", "target": "upper_back" },
+      { "id": "barbell_bent_over_row", "name": "Barbell Bent-Over Row", "tier": "compound", "target": "upper_back" },
+      { "id": "one_arm_dumbbell_row", "name": "One-Arm Dumbbell Row", "tier": "compound", "target": "upper_back" },
+      { "id": "chest_supported_tbar_row", "name": "Chest-Supported T-Bar Row", "tier": "compound", "target": "upper_back" }
+    ],
+    "vertical_push": [
+      { "id": "seated_dumbbell_press", "name": "Seated Dumbbell Press", "tier": "compound", "target": "shoulders" },
+      { "id": "overhead_barbell_press", "name": "Overhead Barbell Press", "tier": "compound", "target": "shoulders" },
+      { "id": "machine_shoulder_press", "name": "Machine Shoulder Press", "tier": "compound", "target": "shoulders" },
+      { "id": "arnold_press", "name": "Arnold Press", "tier": "compound", "target": "shoulders" }
+    ],
+    "lateral_raise": [
+      { "id": "dumbbell_lateral_raise", "name": "Dumbbell Lateral Raise", "tier": "isolation", "target": "shoulders" },
+      { "id": "cable_lateral_raise", "name": "Cable Lateral Raise", "tier": "isolation", "target": "shoulders" },
+      { "id": "machine_lateral_raise", "name": "Machine Lateral Raise", "tier": "isolation", "target": "shoulders" }
+    ],
+    "quad_dominant": [
+      { "id": "barbell_back_squat", "name": "Barbell Back Squat", "tier": "compound", "target": "quads" },
+      { "id": "leg_press_45", "name": "45° Leg Press", "tier": "compound", "target": "quads" },
+      { "id": "hack_squat", "name": "Hack Squat", "tier": "compound", "target": "quads" },
+      { "id": "bulgarian_split_squat", "name": "Bulgarian Split Squat", "tier": "compound", "target": "quads" }
+    ],
+    "hip_hinge_glutes": [
+      { "id": "barbell_hip_thrust", "name": "Barbell Hip Thrust", "tier": "compound", "target": "glutes" },
+      { "id": "romanian_deadlift", "name": "Romanian Deadlift", "tier": "compound", "target": "hamstrings" },
+      { "id": "dumbbell_rdl", "name": "Dumbbell RDL", "tier": "compound", "target": "hamstrings" },
+      { "id": "glute_hyperextension", "name": "Glute Hyperextension", "tier": "isolation", "target": "glutes" }
+    ],
+    "leg_isolation": [
+      { "id": "lying_leg_curl", "name": "Lying Leg Curl", "tier": "isolation", "target": "hamstrings" },
+      { "id": "leg_extension", "name": "Leg Extension", "tier": "isolation", "target": "quads" },
+      { "id": "cable_glute_kickback", "name": "Cable Glute Kickback", "tier": "isolation", "target": "glutes" },
+      { "id": "seated_hip_abduction", "name": "Seated Hip Abduction", "tier": "isolation", "target": "glutes" }
+    ],
+    "arms_biceps": [
+      { "id": "ez_bar_curl", "name": "EZ-Bar Curl", "tier": "isolation", "target": "biceps" },
+      { "id": "incline_dumbbell_curl", "name": "Incline Dumbbell Curl", "tier": "isolation", "target": "biceps" },
+      { "id": "hammer_curl", "name": "Hammer Curl", "tier": "isolation", "target": "biceps" }
+    ],
+    "arms_triceps": [
+      { "id": "cable_tricep_pushdown", "name": "Cable Rope Pushdown", "tier": "isolation", "target": "triceps" },
+      { "id": "skullcrushers_ez", "name": "EZ-Bar Skullcrushers", "tier": "isolation", "target": "triceps" },
+      { "id": "overhead_cable_extension", "name": "Overhead Cable Extension", "tier": "isolation", "target": "triceps" }
+    ],
+    "core": [
+      { "id": "cable_crunch", "name": "Cable Crunch", "tier": "isolation", "target": "abs" },
+      { "id": "hanging_leg_raise", "name": "Hanging Leg Raise", "tier": "isolation", "target": "abs" },
+      { "id": "ab_wheel_rollout", "name": "Ab Wheel Rollout", "tier": "isolation", "target": "abs" }
+    ]
+  },
+  "split_templates": {
+    "male_4_days": [
+      { "day_index": 1, "title": "Day 1: Upper A (Push & Pull)", "slots": ["horizontal_push", "horizontal_pull", "vertical_push", "lateral_raise", "arms_triceps", "arms_biceps"] },
+      { "day_index": 2, "title": "Day 2: Lower A (Quads & Core)", "slots": ["quad_dominant", "hip_hinge_glutes", "leg_isolation", "core"] },
+      { "day_index": 3, "title": "Day 3: Upper B (Lats & Upper Chest)", "slots": ["vertical_pull", "horizontal_push", "horizontal_pull", "lateral_raise", "arms_biceps", "arms_triceps"] },
+      { "day_index": 4, "title": "Day 4: Lower B (Posterior Chain)", "slots": ["hip_hinge_glutes", "quad_dominant", "leg_isolation", "core"] }
+    ],
+    "female_4_days": [
+      { "day_index": 1, "title": "Day 1: Lower A (Glutes & Hamstrings)", "slots": ["hip_hinge_glutes", "quad_dominant", "leg_isolation", "leg_isolation", "core"] },
+      { "day_index": 2, "title": "Day 2: Upper A (Posture, Back & Shoulders)", "slots": ["vertical_pull", "horizontal_push", "horizontal_pull", "lateral_raise", "arms_triceps"] },
+      { "day_index": 3, "title": "Day 3: Lower B (Quads & Glutes)", "slots": ["quad_dominant", "hip_hinge_glutes", "leg_isolation", "core"] },
+      { "day_index": 4, "title": "Day 4: Upper B + Glute Pump", "slots": ["horizontal_pull", "vertical_push", "lateral_raise", "hip_hinge_glutes", "arms_biceps"] }
+    ]
+  }
+}

@@ -1,0 +1,266 @@
+import 'package:flutter/material.dart';
+import '../../core/presentation/theme/app_theme.dart';
+import '../../core/state/app_state.dart';
+import '../settings/profile_settings_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  double _sleepQuality = 4;
+  double _muscleSoreness = 2;
+  double _stressLevel = 2;
+
+  bool get _needsDeload => _sleepQuality <= 2 || _muscleSoreness >= 4 || _stressLevel >= 4;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: AppState.instance,
+      builder: (context, _) {
+        final state = AppState.instance;
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('BioFit • Today'),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.tune_rounded),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ProfileSettingsScreen()),
+                  );
+                },
+              ),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _buildProfileBanner(context, state),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTheme.primaryColor,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Switch to Workouts tab to start your 5-set session!')),
+                  );
+                },
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: const Text("Start Today's Workout", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              ),
+              const SizedBox(height: 16),
+              _buildDailyMacrosCard(context, state),
+              const SizedBox(height: 16),
+              _buildRecoveryCheckIn(context),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildProfileBanner(BuildContext context, AppState state) {
+    final locLabel = state.location == 'gym' ? 'Gym' : 'Home';
+    final goalLabel = state.goal == 'hypertrophy'
+        ? 'Muscle'
+        : (state.goal == 'fatLoss' ? 'Fat Loss' : 'Balance');
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppTheme.primaryColor.withOpacity(0.22),
+            AppTheme.secondaryColor.withOpacity(0.18),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.primaryColor.withOpacity(0.3)),
+      ),
+      child: Row(
+        children: [
+          const CircleAvatar(
+            radius: 26,
+            backgroundColor: AppTheme.primaryColor,
+            child: Icon(Icons.bolt_rounded, color: Colors.black, size: 28),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Mode: $locLabel • $goalLabel',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${state.weightKg.round()} kg • ${state.heightCm.round()} cm • BMR ${state.bmr.round()} (Rest)',
+                  style: TextStyle(color: Colors.grey[300], fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDailyMacrosCard(BuildContext context, AppState state) {
+    final kcalProgress = state.targetCalories > 0
+        ? (state.consumedCaloriesToday / state.targetCalories).clamp(0.0, 1.0)
+        : 0.0;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Daily Nutrition (${state.consumedCaloriesToday} / ${state.targetCalories.round()} kcal)',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _MacroRing(label: 'Kcal', value: '${state.targetCalories.round()}', progress: kcalProgress, color: AppTheme.primaryColor),
+                _MacroRing(label: 'Protein', value: '${state.targetProteinG}g', progress: kcalProgress, color: AppTheme.secondaryColor),
+                _MacroRing(label: 'Fat', value: '${state.targetFatG}g', progress: kcalProgress, color: AppTheme.accentOrange),
+                _MacroRing(label: 'Carbs', value: '${state.targetCarbsG}g', progress: kcalProgress, color: Colors.purpleAccent),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecoveryCheckIn(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.favorite_rounded, color: AppTheme.primaryColor),
+                SizedBox(width: 8),
+                Text('Recovery Check-In', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Rate your state before training. Poor sleep or high soreness auto-reduces workout volume by 20% (Deload).',
+              style: TextStyle(color: Colors.grey[400], fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            _buildSlider('Sleep Quality', _sleepQuality, (v) {
+              setState(() => _sleepQuality = v);
+              AppState.instance.setDeload(_needsDeload);
+            }),
+            _buildSlider('Soreness', _muscleSoreness, (v) {
+              setState(() => _muscleSoreness = v);
+              AppState.instance.setDeload(_needsDeload);
+            }),
+            _buildSlider('Stress Level', _stressLevel, (v) {
+              setState(() => _stressLevel = v);
+              AppState.instance.setDeload(_needsDeload);
+            }),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _needsDeload
+                    ? AppTheme.accentOrange.withOpacity(0.15)
+                    : AppTheme.primaryColor.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                _needsDeload
+                    ? '⚠️ Low recovery detected. Workout volume reduced by 20% (Deload).'
+                    : '✅ Recovery is optimal. Train with full progression.',
+                style: TextStyle(
+                  color: _needsDeload ? AppTheme.accentOrange : AppTheme.primaryColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSlider(String label, double value, ValueChanged<double> onChanged) {
+    return Row(
+      children: [
+        SizedBox(width: 110, child: Text(label, style: const TextStyle(fontSize: 13))),
+        Expanded(
+          child: Slider(
+            value: value,
+            min: 1,
+            max: 5,
+            divisions: 4,
+            label: value.round().toString(),
+            onChanged: onChanged,
+          ),
+        ),
+        Text('${value.round()}/5', style: const TextStyle(fontWeight: FontWeight.bold)),
+      ],
+    );
+  }
+}
+
+class _MacroRing extends StatelessWidget {
+  final String label;
+  final String value;
+  final double progress;
+  final Color color;
+
+  const _MacroRing({
+    required this.label,
+    required this.value,
+    required this.progress,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(
+          width: 58,
+          height: 58,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              CircularProgressIndicator(
+                value: progress,
+                strokeWidth: 6,
+                backgroundColor: Colors.grey[800],
+                color: color,
+              ),
+              Text(value, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[400])),
+      ],
+    );
+  }
+}

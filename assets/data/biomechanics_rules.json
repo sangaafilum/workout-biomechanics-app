@@ -1,0 +1,87 @@
+{
+  "chest": {
+    "primaryAction": "Horizontal adduction, internal rotation & flexion of the glenohumeral joint",
+    "optimalAngle": "45-60° shoulder abduction to minimize anterior capsule & labral shear",
+    "biophysicsNote": "Peak mechanical tension occurs at long sarcomere lengths (stretched position). Sternal vs clavicular heads shift torque based on humeral elevation angle."
+  },
+  "lats": {
+    "primaryAction": "Glenohumeral extension, adduction & internal rotation in the scapular plane",
+    "optimalAngle": "Pull elbows toward the iliac crest; avoid hyperextending the lumbar spine",
+    "biophysicsNote": "Latissimus dorsi moment arm peaks at ~60–90° of shoulder flexion. Iliac vs thoracic fibers are biased by sagittal vs frontal plane pull."
+  },
+  "quadriceps": {
+    "primaryAction": "Tibiofemoral (knee) extension; rectus femoris also assists hip flexion",
+    "optimalAngle": "Full knee flexion (hamstrings-to-calves) with heel elevation if ankle dorsiflexion is <35°",
+    "biophysicsNote": "Deep knee flexion maximizes stretch-mediated hypertrophy in vastus lateralis & medialis; rectus femoris requires hip extension (e.g., sissy squats/leg extensions) for full shortening."
+  },
+  "hamstrings": {
+    "primaryAction": "Hip extension & knee flexion (biarticular except biceps femoris short head)",
+    "optimalAngle": "Seated leg curls (hip flexed) place hamstrings at greater length than lying leg curls",
+    "biophysicsNote": "Length-tension curve favors exercises with simultaneous hip flexion and knee extension (RDLs) plus isolated knee flexion."
+  },
+  "glutes": {
+    "primaryAction": "Hip extension, external rotation & abduction (gluteus medius/minimus)",
+    "optimalAngle": "90° shin angle at lockout on hip thrusts; posterior pelvic tilt at peak contraction",
+    "biophysicsNote": "Gluteus maximus has peak leverage near 0° hip extension (lockout) and high mechanical tension at 90°+ hip flexion (deep squats/lunges)."
+  },
+  "calves": {
+    "primaryAction": "Ankle plantarflexion (gastrocnemius: knee extended; soleus: knee flexed)",
+    "optimalAngle": "2-second pause in full dorsiflexion (bottom stretch) to eliminate Achilles tendon elastic recoil",
+    "biophysicsNote": "Gastrocnemius is fast-twitch dominant and biarticular; soleus is ~80% Type I slow-twitch and requires seated (bent-knee) loading."
+  },
+  "shoulders": {
+    "primaryAction": "Glenohumeral abduction (lateral), flexion (anterior), horizontal abduction (posterior)",
+    "optimalAngle": "30° scapular plane (scaption) to prevent subacromial impingement",
+    "biophysicsNote": "Cable/band resistance matches the deltoid strength curve better than dumbbells at the bottom 0–30° of abduction."
+  },
+  "traps": {
+    "primaryAction": "Scapular elevation (upper), retraction (middle), depression & upward rotation (lower)",
+    "optimalAngle": "Slightly leaned-forward shrug (15°) aligns fibers with the line of pull",
+    "biophysicsNote": "Upper traps have a horizontal-oblique fiber orientation; pure vertical shrugs under-recruit middle/lower fibers."
+  },
+  "rhomboids": {
+    "primaryAction": "Scapular retraction & downward rotation",
+    "optimalAngle": "Controlled eccentric protraction followed by full scapular retraction without lumbar hyperextension",
+    "biophysicsNote": "Stabilizes the medial scapular border against serratus anterior."
+  },
+  "rotator_cuff": {
+    "primaryAction": "Dynamic stabilization of the humeral head in the glenoid fossa (external/internal rotation)",
+    "optimalAngle": "Elbow pinned at 0° or 90° abduction with light-to-moderate load (15–20 reps)",
+    "biophysicsNote": "Supraspinatus, infraspinatus, teres minor, and subscapularis prevent superior humeral head migration during heavy pressing."
+  },
+  "biceps": {
+    "primaryAction": "Elbow flexion, forearm supination & weak shoulder flexion",
+    "optimalAngle": "Supinate wrist during flexion; incline curls place the long head in shoulder extension",
+    "biophysicsNote": "Biarticular long head crosses the shoulder joint; shoulder extension increases passive tension and stretch-mediated growth."
+  },
+  "triceps": {
+    "primaryAction": "Elbow extension; long head also assists shoulder extension/adduction",
+    "optimalAngle": "Overhead extensions (150–180° shoulder flexion) place the long head at maximum sarcomere length",
+    "biophysicsNote": "Lateral and medial heads are monoarticular and respond to any elbow extension; long head requires overhead positioning."
+  },
+  "forearms": {
+    "primaryAction": "Wrist flexion, extension, radial/ulnar deviation & pronation/supination",
+    "optimalAngle": "Full wrist extension to flexion without elbow momentum",
+    "biophysicsNote": "Brachioradialis has peak leverage in a neutral (hammer) grip."
+  },
+  "adductors": {
+    "primaryAction": "Hip adduction & assists hip extension from deep flexion (adductor magnus)",
+    "optimalAngle": "Deep squat or Copenhagen plank",
+    "biophysicsNote": "Adductor magnus acts as a major hip extensor at >90° hip flexion."
+  },
+  "erector_spinae": {
+    "primaryAction": "Spinal extension & anti-flexion isometric stabilization",
+    "optimalAngle": "Neutral spine bracing via intra-abdominal pressure (IAP)",
+    "biophysicsNote": "High isometric shear tolerance when braced; dynamic flexion-extension should be loaded progressively."
+  },
+  "abs": {
+    "primaryAction": "Spinal flexion (bringing ribcage to pelvis) & anti-extension",
+    "optimalAngle": "Posteriorly tilt pelvis during crunches/leg raises to isolate rectus abdominis from hip flexors",
+    "biophysicsNote": "Rectus abdominis is a segmented muscle with tendinous inscriptions; full spinal flexion is required for complete shortening."
+  },
+  "obliques": {
+    "primaryAction": "Spinal rotation, lateral flexion & anti-rotation stabilization",
+    "optimalAngle": "Cable woodchoppers or Pallof press with pelvis fixed",
+    "biophysicsNote": "External and internal obliques work diagonally to transfer torque between lower and upper body."
+  }
+}

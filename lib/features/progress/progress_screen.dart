@@ -1,0 +1,155 @@
+import 'package:flutter/material.dart';
+import '../../core/presentation/theme/app_theme.dart';
+import '../../core/state/app_state.dart';
+
+class ProgressScreen extends StatelessWidget {
+  const ProgressScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: AppState.instance,
+      builder: (context, _) {
+        final state = AppState.instance;
+        final weeklyMuscleLoad = state.weeklyMuscleLoad;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Progress & Ranks'),
+          ),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _buildStrengthRankCard(state.strengthRank, state.loggedSets.length),
+              const SizedBox(height: 16),
+              _buildMuscleHeatmapCard(weeklyMuscleLoad),
+              const SizedBox(height: 16),
+              _buildHistoryCard(state.loggedSets),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildStrengthRankCard(String rank, int totalSets) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.military_tech_rounded, color: AppTheme.accentOrange, size: 28),
+                const SizedBox(width: 8),
+                Text(
+                  'Strength Rank: $rank',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            LinearProgressIndicator(
+              value: (totalSets / 30).clamp(0.05, 1.0),
+              backgroundColor: Colors.grey[800],
+              color: AppTheme.primaryColor,
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Logged sets: $totalSets. Keep progressing to unlock the next rank!',
+              style: TextStyle(color: Colors.grey[400], fontSize: 13),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMuscleHeatmapCard(Map<String, double> load) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Weekly Muscle Heatmap',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            ...load.entries.map((entry) {
+              final percent = (entry.value * 100).round();
+              final color = entry.value >= 0.75
+                  ? AppTheme.primaryColor
+                  : (entry.value >= 0.4 ? AppTheme.secondaryColor : AppTheme.accentOrange);
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w500)),
+                        Text('$percent%', style: TextStyle(color: color, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: entry.value,
+                      backgroundColor: Colors.grey[800],
+                      color: color,
+                      minHeight: 6,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistoryCard(List<LoggedSet> sets) {
+    final recent = sets.reversed.take(10).toList();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Workout History (Recent)',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            if (recent.isEmpty)
+              Text('No sets logged yet. Start a workout!', style: TextStyle(color: Colors.grey[400]))
+            else
+              ...recent.map(
+                (s) => Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(child: Text(s.exerciseName, overflow: TextOverflow.ellipsis)),
+                      Text(
+                        '${s.weightKg} kg × ${s.reps}',
+                        style: const TextStyle(color: AppTheme.primaryColor, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
