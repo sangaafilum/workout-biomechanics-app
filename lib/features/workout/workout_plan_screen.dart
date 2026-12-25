@@ -1,9 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/data/datasources/json_exercise_loader.dart';
 import '../../core/data/datasources/local_exercise_datasource.dart';
-import '../../core/data/services/workout_generator_service.dart';
+import '../../core/data/services/periodized_workout_engine.dart';
 import '../../core/presentation/theme/app_theme.dart';
 import '../../core/state/app_state.dart';
 import 'biomechanics_diagram.dart';
@@ -21,8 +22,9 @@ class WorkoutPlanScreen extends StatefulWidget {
 
 class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   List<ExerciseItem> _allExercises = [];
+  PeriodizedWorkoutEngine? _engine;
   bool _isLoading = true;
-  int _selectedDayIndex = DateTime.now().weekday - 1;
+  int _selectedDayIndex = 0;
   int _weekNumber = 1;
   int _waterConsumedMl = 0;
 
@@ -36,20 +38,66 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   void initState() {
     super.initState();
     _weekNumber = AppState.instance.currentWeek;
-    JsonExerciseLoader.loadFromAssets().then((list) {
-      if (mounted) {
-        setState(() {
-          _allExercises = list;
-          _isLoading = false;
-        });
-      }
-    });
+    _initData();
+  }
+
+  Future<void> _initData() async {
+    final exercises = await JsonExerciseLoader.loadFromAssets();
+    final rawConfig = await rootBundle.loadString('assets/data/training_engine_config.json');
+    final config = jsonDecode(rawConfig) as Map<String, dynamic>;
+    if (mounted) {
+      setState(() {
+        _allExercises = exercises;
+        _engine = PeriodizedWorkoutEngine(config);
+        _isLoading = false;
+      });
+    }
   }
 
   @override
   void dispose() {
     _restTimer?.cancel();
     super.dispose();
+  }
+
+  String _mapGoalKey(String goal) {
+    switch (goal) {
+      case 'hypertrophy':
+        return 'muscle_gain';
+      case 'fatLoss':
+        return 'fat_loss';
+      case 'recomp':
+        return 'recomp_cut';
+      default:
+        return 'balance';
+    }
+  }
+
+  int _mapDayIndex(int weekdayIdx) {
+    if (weekdayIdx == 0) return 1;
+    if (weekdayIdx == 2) return 2;
+    if (weekdayIdx == 4) return 3;
+    return 4;
+  }
+
+  ExerciseItem _matchExercise(GeneratedExercise gen) {
+    final words = gen.name.toLowerCase().split(RegExp(r'[^a-z]+')).where((w) => w.length > 3).toList();
+    for (final ex in _allExercises) {
+      final lower = ex.name.toLowerCase();
+      if (words.any((w) => lower.contains(w))) return ex;
+    }
+    return ExerciseItem(
+      id: gen.id,
+      name: gen.name,
+      muscleGroup: gen.tier == 'compound' ? 'chest' : 'upper arms',
+      synergists: const [],
+      location: 'both',
+      equipment: const ['gym'],
+      forceVector: 'Targeted ${gen.tier} movement',
+      commonMistakes: const ['Control the eccentric phase and avoid momentum'],
+      alternativeIds: const [],
+      geekNote: 'Perform ${gen.sets} sets × ${gen.reps} reps (RIR ${gen.rir}).',
+    );
   }
 
   void _startRestTimer(int seconds) {
@@ -72,17 +120,15 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppState.instance;
-    final plan = WorkoutGeneratorService.generateToday(
-      goal: state.goal,
-      gender: state.gender,
-      location: state.location,
-      weightKg: state.weightKg,
-      isDeload: state.isDeload,
+    final plan = _engine?.generateDay(
       weekNumber: _weekNumber,
-      allExercises: _allExercises,
+      dayIndex: _mapDayIndex(_selectedDayIndex),
+      gender: state.gender,
+      goalKey: _mapGoalKey(state.goal),
+      userWeightKg: state.weightKg,
     );
 
-    final totalSets = plan.exercises.fold<int>(0, (s, p) => s + p.sets);
+    final totalSets = plan?.exercises.fold<int>(0, (s, p) => s + p.sets) ?? 0;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0D0F14),
@@ -91,8 +137,11 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(plan.splitTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            Text(plan.mesocyclePhase, style: const TextStyle(fontSize: 12, color: AppTheme.primaryColor)),
+            Text(plan?.dayTitle ?? 'Workout Plan', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            Text(
+              plan != null ? 'Block ${plan.mesocycleBlock} • ${plan.phaseName}' : 'Loading...',
+              style: const TextStyle(fontSize: 12, color: AppTheme.primaryColor),
+            ),
           ],
         ),
         actions: [
@@ -120,7 +169,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
       ),
       body: Stack(
         children: [
-          if (_isLoading)
+          if (_isLoading || plan == null)
             const Center(child: CircularProgressIndicator(color: AppTheme.primaryColor))
           else
             ListView(
@@ -160,16 +209,17 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     );
   }
 
-  Widget _buildDashboardRow(DailyWorkoutPlan plan, int totalSets) {
-    final waterProgress = (plan.hydrationMl > 0 ? _waterConsumedMl / plan.hydrationMl : 0.0).clamp(0.0, 1.0);
+  Widget _buildDashboardRow(GeneratedWorkoutPlan plan, int totalSets) {
+    final waterProgress = (plan.totalWaterMl > 0 ? _waterConsumedMl / plan.totalWaterMl : 0.0).clamp(0.0, 1.0);
+    final firstReps = plan.exercises.isNotEmpty ? plan.exercises.first.reps : '8-12';
 
     return Row(
       children: [
         Expanded(
           child: _MetricCard(
             title: 'Time',
-            value: '~${plan.estimatedMinutes}m',
-            subtitle: 'With 3m swaps',
+            value: '~${plan.estimatedDurationMinutes}m',
+            subtitle: 'Week ${plan.globalWeek}/104',
             color: const Color(0xFF29B6F6),
           ),
         ),
@@ -182,7 +232,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
             },
             child: _MetricCard(
               title: 'Water (+150ml)',
-              value: '$_waterConsumedMl/${plan.hydrationMl}',
+              value: '$_waterConsumedMl/${plan.totalWaterMl}',
               subtitle: '${(waterProgress * 100).round()}% • every 12m',
               color: const Color(0xFF29B6F6),
             ),
@@ -193,7 +243,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
           child: _MetricCard(
             title: 'Volume',
             value: '$totalSets sets',
-            subtitle: '15 reps • RIR 1-2',
+            subtitle: '$firstReps reps • ${plan.phaseName}',
             color: AppTheme.primaryColor,
           ),
         ),
@@ -201,9 +251,9 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     );
   }
 
-  Widget _buildExerciseSetCard(PlannedExercise planned) {
-    final ex = planned.exercise;
-    final doneSetIndices = _completedSets.putIfAbsent(ex.id, () => {});
+  Widget _buildExerciseSetCard(GeneratedExercise gen) {
+    final ex = _matchExercise(gen);
+    final doneSetIndices = _completedSets.putIfAbsent(gen.id, () => {});
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -242,8 +292,11 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ex.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                    Text(ex.muscleGroup, style: TextStyle(color: Colors.grey[400], fontSize: 12)),
+                    Text(gen.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    Text(
+                      '${gen.tier.toUpperCase()} • ${gen.sets} × ${gen.reps} • RIR ${gen.rir}',
+                      style: TextStyle(color: Colors.grey[400], fontSize: 12),
+                    ),
                   ],
                 ),
               ),
@@ -260,18 +313,18 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(ex.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                            Text(gen.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                             const SizedBox(height: 10),
                             BiomechanicsDiagram(
                               muscleGroup: ex.muscleGroup,
                               forceVector: ex.forceVector,
                             ),
                             const SizedBox(height: 12),
-                            Text('Instructions:', style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryColor)),
+                            const Text('Instructions:', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryColor)),
                             const SizedBox(height: 4),
                             Text(ex.geekNote, style: TextStyle(color: Colors.grey[300], fontSize: 13)),
                             const SizedBox(height: 10),
-                            Text('Mistakes to Avoid:', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFFFAB00))),
+                            const Text('Mistakes to Avoid:', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFFFAB00))),
                             const SizedBox(height: 4),
                             Text(ex.commonMistakes.join(' • '), style: TextStyle(color: Colors.grey[300], fontSize: 13)),
                           ],
@@ -284,7 +337,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          ...List.generate(planned.sets, (idx) {
+          ...List.generate(gen.sets, (idx) {
             final isDone = doneSetIndices.contains(idx);
             return CheckboxListTile(
               dense: true,
@@ -292,7 +345,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
               activeColor: AppTheme.primaryColor,
               value: isDone,
               title: Text(
-                idx == 0 ? 'Set 1 (Warmup) • ${planned.reps} reps' : 'Set ${idx + 1} • ${planned.reps} reps',
+                idx == 0 ? 'Set 1 (Warmup) • ${gen.reps} reps' : 'Set ${idx + 1} • ${gen.reps} reps',
                 style: TextStyle(
                   fontSize: 13,
                   color: isDone ? AppTheme.primaryColor : Colors.white,
@@ -304,7 +357,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                 setState(() {
                   if (val == true) {
                     doneSetIndices.add(idx);
-                    _startRestTimer(planned.restSeconds);
+                    _startRestTimer(gen.restSeconds);
                   } else {
                     doneSetIndices.remove(idx);
                   }
@@ -355,7 +408,7 @@ class _MetricCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Text(subtitle, style: TextStyle(fontSize: 10, color: Colors.grey[500])),
+          Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: Colors.grey[500])),
         ],
       ),
     );

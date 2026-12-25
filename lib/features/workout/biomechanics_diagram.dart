@@ -170,19 +170,29 @@ class _AnatomicalMusclePainter extends CustomPainter {
     canvas.scale(scale, scale);
 
     final basePaint = Paint()
-      ..color = Colors.grey.shade500
+      ..color = const Color(0xFF262A34)
       ..style = PaintingStyle.fill;
 
+    final baseStrokePaint = Paint()
+      ..color = const Color(0xFF3E4554)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+
+    final hotGlowPaint = Paint()
+      ..color = const Color(0xFFFF3B30).withValues(alpha: 0.5)
+      ..style = PaintingStyle.fill
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+
     final hotPaint = Paint()
-      ..color = const Color(0xFFFF3B30) // Красный — основная рабочая мышца
+      ..color = const Color(0xFFFF3B30)
       ..style = PaintingStyle.fill;
 
     final synergistPaint = Paint()
-      ..color = const Color(0xFFFFC107) // Жёлтый — мышцы-синергисты
+      ..color = const Color(0xFFFFC107)
       ..style = PaintingStyle.fill;
 
     final stabilizerPaint = Paint()
-      ..color = const Color(0xFF29B6F6) // Голубой — стабилизаторы (кор, ноги, спина)
+      ..color = const Color(0xFF29B6F6)
       ..style = PaintingStyle.fill;
 
     for (final entry in musclePaths.entries) {
@@ -193,7 +203,11 @@ class _AnatomicalMusclePainter extends CustomPainter {
           ? hotPaint
           : (isSynergist ? synergistPaint : (isStabilizer ? stabilizerPaint : basePaint));
       for (final path in entry.value) {
+        if (isHot) canvas.drawPath(path, hotGlowPaint);
         canvas.drawPath(path, paint);
+        if (!isHot && !isSynergist && !isStabilizer) {
+          canvas.drawPath(path, baseStrokePaint);
+        }
       }
     }
     canvas.restore();

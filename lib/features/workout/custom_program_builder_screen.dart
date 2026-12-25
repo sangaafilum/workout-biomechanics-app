@@ -4,6 +4,20 @@ import '../../core/data/datasources/local_exercise_datasource.dart';
 import '../../core/presentation/theme/app_theme.dart';
 import '../../core/state/app_state.dart';
 
+class CustomExerciseConfig {
+  final ExerciseItem exercise;
+  int sets;
+  int restSeconds;
+  bool supersetWithNext;
+
+  CustomExerciseConfig({
+    required this.exercise,
+    this.sets = 4,
+    this.restSeconds = 60,
+    this.supersetWithNext = false,
+  });
+}
+
 class CustomProgramBuilderScreen extends StatefulWidget {
   final List<ExerciseItem> allExercises;
 
@@ -15,10 +29,9 @@ class CustomProgramBuilderScreen extends StatefulWidget {
 
 class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen> {
   final TextEditingController _nameCtrl = TextEditingController();
-  final List<ExerciseItem> _selected = [];
-  int _setsPerExercise = 5;
-  int _restSeconds = 45;
+  final List<CustomExerciseConfig> _selected = [];
   String _search = '';
+  String _selectedMuscleTag = 'All';
 
   @override
   void dispose() {
@@ -26,13 +39,19 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
     super.dispose();
   }
 
-  int get _totalSets => _selected.length * _setsPerExercise;
+  int get _totalSets => _selected.fold<int>(0, (s, e) => s + e.sets);
 
   int get _estimatedMinutes {
     if (_selected.isEmpty) return 0;
-    final workAndRest = _totalSets * (45 + _restSeconds);
-    final swaps = (_selected.length - 1) * 90;
-    return ((300 + workAndRest + swaps) / 60).ceil();
+    int sec = 300;
+    for (int i = 0; i < _selected.length; i++) {
+      final item = _selected[i];
+      sec += item.sets * 45 + (item.sets - 1) * item.restSeconds;
+      if (i < _selected.length - 1) {
+        sec += item.supersetWithNext ? 15 : 90;
+      }
+    }
+    return (sec / 60).ceil();
   }
 
   int get _recommendedWaterMl {
@@ -41,11 +60,35 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
     return ((raw / 50).round() * 50).clamp(400, 1500);
   }
 
+  bool _matchesMuscle(ExerciseItem ex, String tag) {
+    if (tag == 'All') return true;
+    final m = ex.muscleGroup.toLowerCase();
+    switch (tag) {
+      case 'Chest':
+        return m.contains('chest');
+      case 'Back':
+        return m.contains('back');
+      case 'Legs':
+        return m.contains('leg');
+      case 'Shoulders':
+        return m.contains('shoulder');
+      case 'Arms':
+        return m.contains('arm');
+      case 'Waist':
+        return m.contains('waist');
+      default:
+        return true;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    const muscleTags = ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Waist'];
     final matches = widget.allExercises
-        .where((e) => _search.isEmpty || e.name.toLowerCase().contains(_search.toLowerCase()))
-        .take(30)
+        .where((e) =>
+            _matchesMuscle(e, _selectedMuscleTag) &&
+            (_search.isEmpty || e.name.toLowerCase().contains(_search.toLowerCase())))
+        .take(25)
         .toList();
 
     return Scaffold(
@@ -68,28 +111,83 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                     border: OutlineInputBorder(),
                   ),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _StepperBox(
-                        label: 'Sets / Ex',
-                        value: '$_setsPerExercise',
-                        onMinus: () => setState(() => _setsPerExercise = (_setsPerExercise - 1).clamp(1, 8)),
-                        onPlus: () => setState(() => _setsPerExercise = (_setsPerExercise + 1).clamp(1, 8)),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _StepperBox(
-                        label: 'Rest (sec)',
-                        value: '${_restSeconds}s',
-                        onMinus: () => setState(() => _restSeconds = (_restSeconds - 15).clamp(30, 180)),
-                        onPlus: () => setState(() => _restSeconds = (_restSeconds + 15).clamp(30, 180)),
-                      ),
-                    ),
-                  ],
-                ),
+                if (_selected.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  const Text('Selected Exercises (Drag to Reorder)', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryColor)),
+                  const SizedBox(height: 8),
+                  ReorderableListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: _selected.length,
+                    onReorder: (oldIdx, newIdx) {
+                      setState(() {
+                        if (newIdx > oldIdx) newIdx--;
+                        final item = _selected.removeAt(oldIdx);
+                        _selected.insert(newIdx, item);
+                      });
+                    },
+                    itemBuilder: (context, idx) {
+                      final cfg = _selected[idx];
+                      return Container(
+                        key: ValueKey(cfg.exercise.id),
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF161922),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFF252A37)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.drag_handle_rounded, color: Colors.grey),
+                                const SizedBox(width: 8),
+                                Expanded(child: Text(cfg.exercise.name, style: const TextStyle(fontWeight: FontWeight.bold))),
+                                IconButton(
+                                  icon: const Icon(Icons.close_rounded, size: 18, color: Colors.redAccent),
+                                  onPressed: () => setState(() => _selected.removeAt(idx)),
+                                ),
+                              ],
+                            ),
+                            Row(
+                              children: [
+                                Text('Sets: ${cfg.sets}', style: const TextStyle(fontSize: 12)),
+                                IconButton(
+                                  icon: const Icon(Icons.remove_circle_outline, size: 18),
+                                  onPressed: () => setState(() => cfg.sets = (cfg.sets - 1).clamp(1, 8)),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.add_circle_outline, size: 18),
+                                  onPressed: () => setState(() => cfg.sets = (cfg.sets + 1).clamp(1, 8)),
+                                ),
+                                const Spacer(),
+                                Text('Rest: ${cfg.restSeconds}s', style: const TextStyle(fontSize: 12)),
+                                IconButton(
+                                  icon: const Icon(Icons.remove_circle_outline, size: 18),
+                                  onPressed: () => setState(() => cfg.restSeconds = (cfg.restSeconds - 15).clamp(30, 180)),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.add_circle_outline, size: 18),
+                                  onPressed: () => setState(() => cfg.restSeconds = (cfg.restSeconds + 15).clamp(30, 180)),
+                                ),
+                              ],
+                            ),
+                            SwitchListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('Superset with next (15s transition)', style: TextStyle(fontSize: 12)),
+                              value: cfg.supersetWithNext,
+                              activeColor: const Color(0xFF29B6F6),
+                              onChanged: (v) => setState(() => cfg.supersetWithNext = v),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
                 const SizedBox(height: 16),
                 TextField(
                   decoration: const InputDecoration(
@@ -99,24 +197,53 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                   ),
                   onChanged: (v) => setState(() => _search = v),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: muscleTags.map((tag) {
+                      final selected = _selectedMuscleTag == tag;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(tag, style: const TextStyle(fontSize: 12)),
+                          selected: selected,
+                          selectedColor: AppTheme.primaryColor.withValues(alpha: 0.25),
+                          onSelected: (_) => setState(() => _selectedMuscleTag = tag),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 ...matches.map((ex) {
-                  final isAdded = _selected.any((s) => s.id == ex.id);
-                  return CheckboxListTile(
-                    activeColor: AppTheme.primaryColor,
-                    value: isAdded,
+                  final isAdded = _selected.any((s) => s.exercise.id == ex.id);
+                  return ListTile(
+                    leading: ex.imageUrls.isNotEmpty
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.network(ex.imageUrls.first, width: 44, height: 44, fit: BoxFit.cover),
+                          )
+                        : const Icon(Icons.fitness_center_rounded),
                     title: Text(ex.name),
                     subtitle: Text('${ex.muscleGroup} • ${ex.equipment.join(", ")}'),
-                    onChanged: (val) {
-                      HapticFeedback.lightImpact();
-                      setState(() {
-                        if (val == true) {
-                          _selected.add(ex);
-                        } else {
-                          _selected.removeWhere((s) => s.id == ex.id);
-                        }
-                      });
-                    },
+                    trailing: IconButton(
+                      icon: Icon(
+                        isAdded ? Icons.check_circle_rounded : Icons.add_circle_outline_rounded,
+                        color: isAdded ? AppTheme.primaryColor : Colors.grey,
+                      ),
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        setState(() {
+                          if (isAdded) {
+                            _selected.removeWhere((s) => s.exercise.id == ex.id);
+                          } else {
+                            _selected.add(CustomExerciseConfig(exercise: ex));
+                          }
+                        });
+                      },
+                    ),
                   );
                 }),
               ],
@@ -135,7 +262,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
           onPressed: () async {
             final name = _nameCtrl.text.trim();
             if (name.isEmpty || _selected.isEmpty) return;
-            await AppState.instance.addCustomPlan(name, _selected.map((e) => e.id).toList());
+            await AppState.instance.addCustomPlan(name, _selected.map((e) => e.exercise.id).toList());
             if (!context.mounted) return;
             Navigator.pop(context);
           },
@@ -159,7 +286,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
           _CalcStat(label: 'Time', value: '~$_estimatedMinutes min', color: const Color(0xFF29B6F6)),
           _CalcStat(label: 'Water', value: '$_recommendedWaterMl ml', color: const Color(0xFF29B6F6)),
           _CalcStat(
-            label: 'Volume',
+            label: overtraining ? 'Volume (High!)' : 'Volume',
             value: '$_totalSets sets',
             color: overtraining ? const Color(0xFFFFAB00) : AppTheme.primaryColor,
           ),
@@ -191,45 +318,6 @@ class _CalcStat extends StatelessWidget {
         ),
         Text(label, style: TextStyle(fontSize: 11, color: Colors.grey[400])),
       ],
-    );
-  }
-}
-
-class _StepperBox extends StatelessWidget {
-  final String label;
-  final String value;
-  final VoidCallback onMinus;
-  final VoidCallback onPlus;
-
-  const _StepperBox({
-    required this.label,
-    required this.value,
-    required this.onMinus,
-    required this.onPlus,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xFF161922),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF252A37)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[400])),
-          Row(
-            children: [
-              IconButton(onPressed: onMinus, icon: const Icon(Icons.remove_rounded, size: 18)),
-              Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontFeatures: [FontFeature.tabularFigures()])),
-              IconButton(onPressed: onPlus, icon: const Icon(Icons.add_rounded, size: 18)),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }
