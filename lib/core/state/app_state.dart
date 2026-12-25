@@ -51,6 +51,7 @@ class AppState extends ChangeNotifier {
   int _consumedCarbsToday = 0;
   int _rolloverExcessKcal = 0;
   bool _isDeload = false;
+  bool _isPro = true;
   int _currentWeek = 1;
   List<LoggedSet> _loggedSets = [];
   List<Map<String, dynamic>> _customPlans = [];
@@ -113,6 +114,14 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
   bool get isDeload => _isDeload;
+  bool get isPro => _isPro;
+
+  Future<void> setPro(bool value) async {
+    _isPro = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('isPro', value);
+    notifyListeners();
+  }
   int get currentWeek => _currentWeek;
   List<LoggedSet> get loggedSets => List.unmodifiable(_loggedSets);
   List<Map<String, dynamic>> get customPlans => List.unmodifiable(_customPlans);

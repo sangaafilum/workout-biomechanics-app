@@ -73,6 +73,18 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           _buildSlider('Age', _age, 16, 70, (v) => setState(() => _age = v)),
           _buildSlider('Height (cm)', _heightCm, 140, 210, (v) => setState(() => _heightCm = v)),
           _buildSlider('Weight (kg)', _weightKg, 40, 150, (v) => setState(() => _weightKg = v)),
+          const SizedBox(height: 12),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Test Mode: BioFit Pro Active', style: TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: const Text('Toggle to test Free vs Pro features'),
+            activeColor: AppTheme.primaryColor,
+            value: AppState.instance.isPro,
+            onChanged: (v) async {
+              await AppState.instance.setPro(v);
+              setState(() {});
+            },
+          ),
           const SizedBox(height: 24),
           FilledButton(
             style: FilledButton.styleFrom(
