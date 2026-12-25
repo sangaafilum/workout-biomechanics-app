@@ -46,10 +46,27 @@ class AppState extends ChangeNotifier {
   double _heightCm = 178;
   double _weightKg = 78;
   int _consumedCaloriesToday = 0;
+  int _consumedProteinToday = 0;
+  int _consumedFatToday = 0;
+  int _consumedCarbsToday = 0;
+  int _rolloverExcessKcal = 0;
   bool _isDeload = false;
   int _currentWeek = 1;
   List<LoggedSet> _loggedSets = [];
   List<Map<String, dynamic>> _customPlans = [];
+  final Map<String, double> _baseMaxWeights = {};
+
+  Map<String, double> get baseMaxWeights {
+    if (_baseMaxWeights.isNotEmpty) return Map.unmodifiable(_baseMaxWeights);
+    final mult = _gender == 'female' ? 0.65 : 1.0;
+    return {
+      'bench_press': ((_weightKg * 0.85 * mult) / 2.5).round() * 2.5,
+      'squat': ((_weightKg * 1.15 * mult) / 2.5).round() * 2.5,
+      'deadlift': ((_weightKg * 1.35 * mult) / 2.5).round() * 2.5,
+      'overhead_press': ((_weightKg * 0.55 * mult) / 2.5).round() * 2.5,
+      'row': ((_weightKg * 0.80 * mult) / 2.5).round() * 2.5,
+    };
+  }
 
   bool get isOnboarded => _isOnboarded;
   String get gender => _gender;
@@ -59,13 +76,49 @@ class AppState extends ChangeNotifier {
   double get heightCm => _heightCm;
   double get weightKg => _weightKg;
   int get consumedCaloriesToday => _consumedCaloriesToday;
+  int get consumedProteinToday => _consumedProteinToday;
+  int get consumedFatToday => _consumedFatToday;
+  int get consumedCarbsToday => _consumedCarbsToday;
+  int get rolloverExcessKcal => _rolloverExcessKcal;
+
+  Future<void> activateAntiCrash(int excess) async {
+    _rolloverExcessKcal = excess;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('rolloverExcessKcal', excess);
+    notifyListeners();
+  }
+  int get dailyWaterTargetMl => (_weightKg * 35).round();
+  bool? _overrideTrainingDay;
+  bool get isTrainingDayToday {
+    if (_overrideTrainingDay != null) return _overrideTrainingDay!;
+    final wd = DateTime.now().weekday;
+    return wd == 1 || wd == 2 || wd == 4 || wd == 5;
+  }
+
+  void toggleTrainingDay() {
+    _overrideTrainingDay = !isTrainingDayToday;
+    notifyListeners();
+  }
+
+  Future<void> resetDailyMacros() async {
+    _consumedCaloriesToday = 0;
+    _consumedProteinToday = 0;
+    _consumedFatToday = 0;
+    _consumedCarbsToday = 0;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('consumedCaloriesToday', 0);
+    await prefs.setInt('consumedProteinToday', 0);
+    await prefs.setInt('consumedFatToday', 0);
+    await prefs.setInt('consumedCarbsToday', 0);
+    notifyListeners();
+  }
   bool get isDeload => _isDeload;
   int get currentWeek => _currentWeek;
   List<LoggedSet> get loggedSets => List.unmodifiable(_loggedSets);
   List<Map<String, dynamic>> get customPlans => List.unmodifiable(_customPlans);
 
-  Future<void> addCustomPlan(String name, List<String> exerciseIds) async {
-    _customPlans.add({'name': name, 'exerciseIds': exerciseIds});
+  Future<void> addCustomPlan(String name, List<Map<String, dynamic>> exercises) async {
+    _customPlans.add({'name': name, 'exercises': exercises});
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
       'customPlans',
@@ -88,18 +141,49 @@ class AppState extends ChangeNotifier {
 
   double get targetCalories {
     final tdee = bmr * 1.55;
+    final train = isTrainingDayToday;
+    final antiCrashDeduction = (_rolloverExcessKcal / 3.0).round();
+    double base;
     switch (_goal) {
       case 'hypertrophy':
-        return tdee + 250;
+        base = train ? tdee + 350 : tdee + 150;
+        break;
       case 'fatLoss':
-        return tdee - 450;
+        base = train ? tdee - 400 : tdee - 550;
+        break;
+      case 'recomp':
+        base = train ? tdee - 200 : tdee - 350;
+        break;
       default:
-        return tdee;
+        base = tdee;
+    }
+    return (base - antiCrashDeduction).clamp(1200, 6000);
+  }
+
+  int get targetProteinG {
+    switch (_goal) {
+      case 'hypertrophy':
+        return (_weightKg * 2.0).round();
+      case 'fatLoss':
+        return (_weightKg * 2.1).round();
+      case 'recomp':
+        return (_weightKg * 2.3).round();
+      default:
+        return (_weightKg * 1.8).round();
     }
   }
 
-  int get targetProteinG => (_weightKg * 2.0).round();
-  int get targetFatG => (_weightKg * 0.9).round();
+  int get targetFatG {
+    switch (_goal) {
+      case 'fatLoss':
+        return (_weightKg * 0.8).round();
+      case 'recomp':
+        return (_weightKg * 0.85).round();
+      default:
+        return (_weightKg * 0.9).round();
+    }
+  }
+
   int get targetCarbsG {
     final remaining = targetCalories - (targetProteinG * 4 + targetFatG * 9);
     return (remaining / 4).clamp(50, 600).round();
@@ -118,10 +202,19 @@ class AppState extends ChangeNotifier {
     final savedDate = prefs.getString('lastCalorieDate') ?? todayStr;
     if (savedDate != todayStr) {
       _consumedCaloriesToday = 0;
+      _consumedProteinToday = 0;
+      _consumedFatToday = 0;
+      _consumedCarbsToday = 0;
       await prefs.setInt('consumedCaloriesToday', 0);
+      await prefs.setInt('consumedProteinToday', 0);
+      await prefs.setInt('consumedFatToday', 0);
+      await prefs.setInt('consumedCarbsToday', 0);
       await prefs.setString('lastCalorieDate', todayStr);
     } else {
       _consumedCaloriesToday = prefs.getInt('consumedCaloriesToday') ?? 0;
+      _consumedProteinToday = prefs.getInt('consumedProteinToday') ?? 0;
+      _consumedFatToday = prefs.getInt('consumedFatToday') ?? 0;
+      _consumedCarbsToday = prefs.getInt('consumedCarbsToday') ?? 0;
     }
 
     final rawSets = prefs.getStringList('loggedSets') ?? [];
@@ -173,13 +266,26 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addConsumedCalories(int kcal) async {
+  Future<void> addConsumedMacros({
+    required int kcal,
+    required int protein,
+    required int fat,
+    required int carbs,
+  }) async {
     _consumedCaloriesToday += kcal;
+    _consumedProteinToday += protein;
+    _consumedFatToday += fat;
+    _consumedCarbsToday += carbs;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('consumedCaloriesToday', _consumedCaloriesToday);
+    await prefs.setInt('consumedProteinToday', _consumedProteinToday);
+    await prefs.setInt('consumedFatToday', _consumedFatToday);
+    await prefs.setInt('consumedCarbsToday', _consumedCarbsToday);
     await prefs.setString('lastCalorieDate', DateTime.now().toIso8601String().substring(0, 10));
     notifyListeners();
   }
+
+  Future<void> addConsumedCalories(int kcal) => addConsumedMacros(kcal: kcal, protein: 0, fat: 0, carbs: 0);
 
   int get extraBurnMinutesNeeded {
     final excess = _consumedCaloriesToday - targetCalories.round();

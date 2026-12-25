@@ -32,6 +32,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
   final List<CustomExerciseConfig> _selected = [];
   String _search = '';
   String _selectedMuscleTag = 'All';
+  String _selectedEquipmentTag = 'All Equipment';
 
   @override
   void dispose() {
@@ -63,32 +64,50 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
   bool _matchesMuscle(ExerciseItem ex, String tag) {
     if (tag == 'All') return true;
     final m = ex.muscleGroup.toLowerCase();
+    final n = ex.name.toLowerCase();
     switch (tag) {
       case 'Chest':
         return m.contains('chest');
-      case 'Back':
+      case 'Lats & Upper Back':
         return m.contains('back');
-      case 'Legs':
-        return m.contains('leg');
+      case 'Quads':
+        return m.contains('upper legs') && !n.contains('glute') && !n.contains('hip') && !n.contains('curl');
+      case 'Hamstrings & Glutes':
+        return m.contains('upper legs') && (n.contains('glute') || n.contains('hip') || n.contains('curl') || n.contains('deadlift'));
+      case 'Calves':
+        return m.contains('lower legs');
       case 'Shoulders':
         return m.contains('shoulder');
-      case 'Arms':
-        return m.contains('arm');
-      case 'Waist':
+      case 'Biceps':
+        return m.contains('upper arms') && (n.contains('bicep') || n.contains('curl'));
+      case 'Triceps':
+        return m.contains('upper arms') && (n.contains('tricep') || n.contains('pushdown') || n.contains('extension') || n.contains('dip'));
+      case 'Forearms':
+        return m.contains('lower arms');
+      case 'Abs & Waist':
         return m.contains('waist');
+      case 'Cardio':
+        return m.contains('cardio');
       default:
         return true;
     }
   }
 
+  bool _matchesEquipment(ExerciseItem ex, String eqTag) {
+    if (eqTag == 'All Equipment') return true;
+    final eq = ex.equipment.join(' ').toLowerCase();
+    return eq.contains(eqTag.toLowerCase());
+  }
+
   @override
   Widget build(BuildContext context) {
-    const muscleTags = ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Waist'];
+    const muscleTags = ['All', 'Chest', 'Lats & Upper Back', 'Quads', 'Hamstrings & Glutes', 'Calves', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Abs & Waist', 'Cardio'];
+    const eqTags = ['All Equipment', 'Barbell', 'Dumbbell', 'Cable', 'Machine', 'Body Weight'];
     final matches = widget.allExercises
         .where((e) =>
             _matchesMuscle(e, _selectedMuscleTag) &&
+            _matchesEquipment(e, _selectedEquipmentTag) &&
             (_search.isEmpty || e.name.toLowerCase().contains(_search.toLowerCase())))
-        .take(25)
         .toList();
 
     return Scaffold(
@@ -115,6 +134,27 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                   const SizedBox(height: 14),
                   const Text('Selected Exercises (Drag to Reorder)', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryColor)),
                   const SizedBox(height: 8),
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: eqTags.map((tag) {
+                      final selected = _selectedEquipmentTag == tag;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(tag, style: const TextStyle(fontSize: 12)),
+                          selected: selected,
+                          selectedColor: const Color(0xFF29B6F6).withValues(alpha: 0.25),
+                          onSelected: (_) => setState(() => _selectedEquipmentTag = tag),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text('Found: ${matches.length} exercises', style: TextStyle(color: Colors.grey[400], fontSize: 12)),
+                const SizedBox(height: 8),
                   ReorderableListView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
@@ -202,6 +242,27 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                   height: 40,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
+                    children: eqTags.map((tag) {
+                      final selected = _selectedEquipmentTag == tag;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(tag, style: const TextStyle(fontSize: 12)),
+                          selected: selected,
+                          selectedColor: const Color(0xFF29B6F6).withValues(alpha: 0.25),
+                          onSelected: (_) => setState(() => _selectedEquipmentTag = tag),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text('Found: ${matches.length} exercises', style: TextStyle(color: Colors.grey[400], fontSize: 12)),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
                     children: muscleTags.map((tag) {
                       final selected = _selectedMuscleTag == tag;
                       return Padding(
@@ -216,6 +277,27 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                     }).toList(),
                   ),
                 ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: eqTags.map((tag) {
+                      final selected = _selectedEquipmentTag == tag;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(tag, style: const TextStyle(fontSize: 12)),
+                          selected: selected,
+                          selectedColor: const Color(0xFF29B6F6).withValues(alpha: 0.25),
+                          onSelected: (_) => setState(() => _selectedEquipmentTag = tag),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text('Found: ${matches.length} exercises', style: TextStyle(color: Colors.grey[400], fontSize: 12)),
                 const SizedBox(height: 8),
                 ...matches.map((ex) {
                   final isAdded = _selected.any((s) => s.exercise.id == ex.id);
@@ -262,7 +344,17 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
           onPressed: () async {
             final name = _nameCtrl.text.trim();
             if (name.isEmpty || _selected.isEmpty) return;
-            await AppState.instance.addCustomPlan(name, _selected.map((e) => e.exercise.id).toList());
+            await AppState.instance.addCustomPlan(
+              name,
+              _selected
+                  .map((e) => {
+                        'id': e.exercise.id,
+                        'sets': e.sets,
+                        'restSeconds': e.restSeconds,
+                        'supersetWithNext': e.supersetWithNext,
+                      })
+                  .toList(),
+            );
             if (!context.mounted) return;
             Navigator.pop(context);
           },

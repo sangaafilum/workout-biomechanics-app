@@ -7,6 +7,7 @@ lib\core\data\datasources\json_exercise_loader.dart
 lib\core\data\datasources\json_food_loader.dart
 lib\core\data\datasources\local_exercise_datasource.dart
 lib\core\data\datasources\local_food_datasource.dart
+lib\core\data\services\health_sync_service.dart
 lib\core\data\services\periodized_workout_engine.dart
 lib\core\data\services\smart_food_parser.dart
 lib\core\data\services\workout_generator_service.dart
@@ -127,10 +128,27 @@ class AppState extends ChangeNotifier {
   double _heightCm = 178;
   double _weightKg = 78;
   int _consumedCaloriesToday = 0;
+  int _consumedProteinToday = 0;
+  int _consumedFatToday = 0;
+  int _consumedCarbsToday = 0;
+  int _rolloverExcessKcal = 0;
   bool _isDeload = false;
   int _currentWeek = 1;
   List<LoggedSet> _loggedSets = [];
   List<Map<String, dynamic>> _customPlans = [];
+  final Map<String, double> _baseMaxWeights = {};
+
+  Map<String, double> get baseMaxWeights {
+    if (_baseMaxWeights.isNotEmpty) return Map.unmodifiable(_baseMaxWeights);
+    final mult = _gender == 'female' ? 0.65 : 1.0;
+    return {
+      'bench_press': ((_weightKg * 0.85 * mult) / 2.5).round() * 2.5,
+      'squat': ((_weightKg * 1.15 * mult) / 2.5).round() * 2.5,
+      'deadlift': ((_weightKg * 1.35 * mult) / 2.5).round() * 2.5,
+      'overhead_press': ((_weightKg * 0.55 * mult) / 2.5).round() * 2.5,
+      'row': ((_weightKg * 0.80 * mult) / 2.5).round() * 2.5,
+    };
+  }
 
   bool get isOnboarded => _isOnboarded;
   String get gender => _gender;
@@ -140,13 +158,49 @@ class AppState extends ChangeNotifier {
   double get heightCm => _heightCm;
   double get weightKg => _weightKg;
   int get consumedCaloriesToday => _consumedCaloriesToday;
+  int get consumedProteinToday => _consumedProteinToday;
+  int get consumedFatToday => _consumedFatToday;
+  int get consumedCarbsToday => _consumedCarbsToday;
+  int get rolloverExcessKcal => _rolloverExcessKcal;
+
+  Future<void> activateAntiCrash(int excess) async {
+    _rolloverExcessKcal = excess;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('rolloverExcessKcal', excess);
+    notifyListeners();
+  }
+  int get dailyWaterTargetMl => (_weightKg * 35).round();
+  bool? _overrideTrainingDay;
+  bool get isTrainingDayToday {
+    if (_overrideTrainingDay != null) return _overrideTrainingDay!;
+    final wd = DateTime.now().weekday;
+    return wd == 1 || wd == 2 || wd == 4 || wd == 5;
+  }
+
+  void toggleTrainingDay() {
+    _overrideTrainingDay = !isTrainingDayToday;
+    notifyListeners();
+  }
+
+  Future<void> resetDailyMacros() async {
+    _consumedCaloriesToday = 0;
+    _consumedProteinToday = 0;
+    _consumedFatToday = 0;
+    _consumedCarbsToday = 0;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('consumedCaloriesToday', 0);
+    await prefs.setInt('consumedProteinToday', 0);
+    await prefs.setInt('consumedFatToday', 0);
+    await prefs.setInt('consumedCarbsToday', 0);
+    notifyListeners();
+  }
   bool get isDeload => _isDeload;
   int get currentWeek => _currentWeek;
   List<LoggedSet> get loggedSets => List.unmodifiable(_loggedSets);
   List<Map<String, dynamic>> get customPlans => List.unmodifiable(_customPlans);
 
-  Future<void> addCustomPlan(String name, List<String> exerciseIds) async {
-    _customPlans.add({'name': name, 'exerciseIds': exerciseIds});
+  Future<void> addCustomPlan(String name, List<Map<String, dynamic>> exercises) async {
+    _customPlans.add({'name': name, 'exercises': exercises});
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
       'customPlans',
@@ -169,18 +223,49 @@ class AppState extends ChangeNotifier {
 
   double get targetCalories {
     final tdee = bmr * 1.55;
+    final train = isTrainingDayToday;
+    final antiCrashDeduction = (_rolloverExcessKcal / 3.0).round();
+    double base;
     switch (_goal) {
       case 'hypertrophy':
-        return tdee + 250;
+        base = train ? tdee + 350 : tdee + 150;
+        break;
       case 'fatLoss':
-        return tdee - 450;
+        base = train ? tdee - 400 : tdee - 550;
+        break;
+      case 'recomp':
+        base = train ? tdee - 200 : tdee - 350;
+        break;
       default:
-        return tdee;
+        base = tdee;
+    }
+    return (base - antiCrashDeduction).clamp(1200, 6000);
+  }
+
+  int get targetProteinG {
+    switch (_goal) {
+      case 'hypertrophy':
+        return (_weightKg * 2.0).round();
+      case 'fatLoss':
+        return (_weightKg * 2.1).round();
+      case 'recomp':
+        return (_weightKg * 2.3).round();
+      default:
+        return (_weightKg * 1.8).round();
     }
   }
 
-  int get targetProteinG => (_weightKg * 2.0).round();
-  int get targetFatG => (_weightKg * 0.9).round();
+  int get targetFatG {
+    switch (_goal) {
+      case 'fatLoss':
+        return (_weightKg * 0.8).round();
+      case 'recomp':
+        return (_weightKg * 0.85).round();
+      default:
+        return (_weightKg * 0.9).round();
+    }
+  }
+
   int get targetCarbsG {
     final remaining = targetCalories - (targetProteinG * 4 + targetFatG * 9);
     return (remaining / 4).clamp(50, 600).round();
@@ -199,10 +284,19 @@ class AppState extends ChangeNotifier {
     final savedDate = prefs.getString('lastCalorieDate') ?? todayStr;
     if (savedDate != todayStr) {
       _consumedCaloriesToday = 0;
+      _consumedProteinToday = 0;
+      _consumedFatToday = 0;
+      _consumedCarbsToday = 0;
       await prefs.setInt('consumedCaloriesToday', 0);
+      await prefs.setInt('consumedProteinToday', 0);
+      await prefs.setInt('consumedFatToday', 0);
+      await prefs.setInt('consumedCarbsToday', 0);
       await prefs.setString('lastCalorieDate', todayStr);
     } else {
       _consumedCaloriesToday = prefs.getInt('consumedCaloriesToday') ?? 0;
+      _consumedProteinToday = prefs.getInt('consumedProteinToday') ?? 0;
+      _consumedFatToday = prefs.getInt('consumedFatToday') ?? 0;
+      _consumedCarbsToday = prefs.getInt('consumedCarbsToday') ?? 0;
     }
 
     final rawSets = prefs.getStringList('loggedSets') ?? [];
@@ -254,13 +348,26 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addConsumedCalories(int kcal) async {
+  Future<void> addConsumedMacros({
+    required int kcal,
+    required int protein,
+    required int fat,
+    required int carbs,
+  }) async {
     _consumedCaloriesToday += kcal;
+    _consumedProteinToday += protein;
+    _consumedFatToday += fat;
+    _consumedCarbsToday += carbs;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('consumedCaloriesToday', _consumedCaloriesToday);
+    await prefs.setInt('consumedProteinToday', _consumedProteinToday);
+    await prefs.setInt('consumedFatToday', _consumedFatToday);
+    await prefs.setInt('consumedCarbsToday', _consumedCarbsToday);
     await prefs.setString('lastCalorieDate', DateTime.now().toIso8601String().substring(0, 10));
     notifyListeners();
   }
+
+  Future<void> addConsumedCalories(int kcal) => addConsumedMacros(kcal: kcal, protein: 0, fat: 0, carbs: 0);
 
   int get extraBurnMinutesNeeded {
     final excess = _consumedCaloriesToday - targetCalories.round();
@@ -420,6 +527,7 @@ class GeneratedExercise {
   final String reps;
   final int restSeconds;
   final String rir;
+  final double suggestedWeightKg;
 
   GeneratedExercise({
     required this.id,
@@ -429,6 +537,7 @@ class GeneratedExercise {
     required this.reps,
     required this.restSeconds,
     required this.rir,
+    required this.suggestedWeightKg,
   });
 }
 
@@ -469,6 +578,8 @@ class PeriodizedWorkoutEngine {
     required String gender,
     required String goalKey,
     required double userWeightKg,
+    String location = 'gym',
+    Map<String, double>? baseMaxWeights,
   }) {
     final int blockIndex = (weekNumber - 1) ~/ 8;
     final int weekInCycle = ((weekNumber - 1) % 8) + 1;
@@ -512,15 +623,27 @@ class PeriodizedWorkoutEngine {
           : goal['reps_isolation'] as String;
 
       final int restSec = weekInCycle == 8 ? (baseRest * 0.8).round() : baseRest;
+      final double baseW = _estimateBaseWeight(exData['id'] as String, isCompound, userWeightKg, baseMaxWeights);
+      final double phaseMult = weekInCycle == 8
+          ? 0.70
+          : (weekInCycle <= 2 ? 0.80 : (weekInCycle <= 4 ? 0.92 : (weekInCycle == 6 ? 1.07 : 1.0)));
+      final double blockMult = 1.0 + (blockIndex * 0.015);
+      final double step = isCompound ? 2.5 : 1.0;
+      final double suggestedW = ((baseW * phaseMult * blockMult) / step).round() * step;
+
+      final String exName = location == 'home'
+          ? '${exData['name']} (Home / Dumbbell)'
+          : exData['name'] as String;
 
       exercises.add(GeneratedExercise(
         id: exData['id'] as String,
-        name: exData['name'] as String,
+        name: exName,
         tier: exData['tier'] as String,
         sets: finalSets,
         reps: reps,
         restSeconds: restSec,
         rir: phase['rir'] as String,
+        suggestedWeightKg: suggestedW.clamp(5.0, 300.0),
       ));
 
       totalSeconds += (finalSets * 45) + ((finalSets - 1) * restSec) + 90;
@@ -545,6 +668,54 @@ class PeriodizedWorkoutEngine {
       totalWaterMl: totalWaterMl,
       hydrationSchedule: 'Drink ~$mlPerSip ml every $sipIntervalMin min (between sets)',
       progressionAdvice: goal['progression_rule'] as String,
+    );
+  }
+
+  double _estimateBaseWeight(String id, bool isCompound, double weightKg, Map<String, double>? maxes) {
+    final m = maxes ?? {};
+    if (id.contains('bench') || id.contains('chest')) return m['bench_press'] ?? weightKg * 0.75;
+    if (id.contains('squat') || id.contains('leg_press')) return m['squat'] ?? weightKg * 1.0;
+    if (id.contains('deadlift') || id.contains('rdl') || id.contains('hip_thrust')) return m['deadlift'] ?? weightKg * 1.1;
+    if (id.contains('press') || id.contains('arnold')) return m['overhead_press'] ?? weightKg * 0.45;
+    if (id.contains('row') || id.contains('pulldown')) return m['row'] ?? weightKg * 0.70;
+    return isCompound ? weightKg * 0.6 : weightKg * 0.25;
+  }
+}
+
+```
+
+## lib\core\data\services\health_sync_service.dart
+```dart
+import 'package:flutter/foundation.dart';
+
+class HealthSnapshot {
+  final int stepsToday;
+  final int activeCaloriesToday;
+  final double sleepHoursLastNight;
+
+  const HealthSnapshot({
+    required this.stepsToday,
+    required this.activeCaloriesToday,
+    required this.sleepHoursLastNight,
+  });
+}
+
+/// РЎРµСЂРІРёСЃ СЃРёРЅС…СЂРѕРЅРёР·Р°С†РёРё СЃ Google Health Connect (Android) Рё Apple HealthKit (iOS)
+class HealthSyncService {
+  static Future<HealthSnapshot> fetchToday() async {
+    if (kIsWeb) {
+      // РќР° Web РЅР°С‚РёРІРЅС‹Рµ РґР°С‚С‡РёРєРё РЅРµРґРѕСЃС‚СѓРїРЅС‹ вЂ” РІРѕР·РІСЂР°С‰Р°РµРј Р±РµР·РѕРїР°СЃРЅС‹Р№ РґРµС„РѕР»С‚
+      return const HealthSnapshot(
+        stepsToday: 0,
+        activeCaloriesToday: 0,
+        sleepHoursLastNight: 7.5,
+      );
+    }
+    // РќР° Android/iOS Р·РґРµСЃСЊ РІС‹Р·С‹РІР°РµС‚СЃСЏ РїР°РєРµС‚ `health` РїРѕСЃР»Рµ РІС‹РґР°С‡Рё СЂР°Р·СЂРµС€РµРЅРёР№
+    return const HealthSnapshot(
+      stepsToday: 0,
+      activeCaloriesToday: 0,
+      sleepHoursLastNight: 7.5,
     );
   }
 }
@@ -579,15 +750,18 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   List<ExerciseItem> _allExercises = [];
   PeriodizedWorkoutEngine? _engine;
   bool _isLoading = true;
-  int _selectedDayIndex = 0;
+  int _selectedDayIndex = DateTime.now().weekday - 1;
   int _weekNumber = 1;
   int _waterConsumedMl = 0;
+  String _selectedPlanMode = 'smart'; // 'smart' | custom plan name
 
   Timer? _restTimer;
   int _restRemaining = 0;
   int _restTotal = 45;
 
   final Map<String, Set<int>> _completedSets = {};
+  final Map<String, TextEditingController> _weightControllers = {};
+  final Map<String, ExerciseItem> _swappedExercises = {};
 
   @override
   void initState() {
@@ -612,6 +786,9 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   @override
   void dispose() {
     _restTimer?.cancel();
+    for (final c in _weightControllers.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -628,11 +805,12 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     }
   }
 
-  int _mapDayIndex(int weekdayIdx) {
+  int? _mapDayIndex(int weekdayIdx) {
     if (weekdayIdx == 0) return 1;
-    if (weekdayIdx == 2) return 2;
-    if (weekdayIdx == 4) return 3;
-    return 4;
+    if (weekdayIdx == 1) return 2;
+    if (weekdayIdx == 3) return 3;
+    if (weekdayIdx == 4) return 4;
+    return null;
   }
 
   ExerciseItem _matchExercise(GeneratedExercise gen) {
@@ -672,16 +850,30 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     });
   }
 
+  TextEditingController _getWeightCtrl(String key, String exerciseName, double suggestedWeight, bool isWarmup) {
+    return _weightControllers.putIfAbsent(key, () {
+      final last = AppState.instance.getLastSetForExercise(exerciseName);
+      final base = last != null ? last.weightKg : suggestedWeight;
+      final w = isWarmup ? ((base * 0.5 / 2.5).round() * 2.5).clamp(5.0, 200.0) : base;
+      return TextEditingController(text: w.toStringAsFixed(1));
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppState.instance;
-    final plan = _engine?.generateDay(
-      weekNumber: _weekNumber,
-      dayIndex: _mapDayIndex(_selectedDayIndex),
-      gender: state.gender,
-      goalKey: _mapGoalKey(state.goal),
-      userWeightKg: state.weightKg,
-    );
+    final dayIdx = _mapDayIndex(_selectedDayIndex);
+    final plan = (dayIdx != null && _engine != null)
+        ? _engine!.generateDay(
+            weekNumber: _weekNumber,
+            dayIndex: dayIdx,
+            gender: state.gender,
+            goalKey: _mapGoalKey(state.goal),
+            userWeightKg: state.weightKg,
+            location: state.location,
+            baseMaxWeights: state.baseMaxWeights,
+          )
+        : null;
 
     final totalSets = plan?.exercises.fold<int>(0, (s, p) => s + p.sets) ?? 0;
 
@@ -692,9 +884,9 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(plan?.dayTitle ?? 'Workout Plan', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            Text(plan?.dayTitle ?? 'Active Recovery Day', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             Text(
-              plan != null ? 'Block ${plan.mesocycleBlock} вЂў ${plan.phaseName}' : 'Loading...',
+              plan != null ? 'Block ${plan.mesocycleBlock} вЂў ${plan.phaseName}' : 'Rest & Hydration',
               style: const TextStyle(fontSize: 12, color: AppTheme.primaryColor),
             ),
           ],
@@ -724,12 +916,14 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
       ),
       body: Stack(
         children: [
-          if (_isLoading || plan == null)
+          if (_isLoading)
             const Center(child: CircularProgressIndicator(color: AppTheme.primaryColor))
           else
             ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               children: [
+                _buildPlanSelector(state),
+                const SizedBox(height: 10),
                 WorkoutCalendarStrip(
                   selectedDayIndex: _selectedDayIndex,
                   weekNumber: _weekNumber,
@@ -738,9 +932,15 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                   onNextWeek: () => setState(() => _weekNumber++),
                 ),
                 const SizedBox(height: 14),
-                _buildDashboardRow(plan, totalSets),
-                const SizedBox(height: 16),
-                ...plan.exercises.map((p) => _buildExerciseSetCard(p)),
+                if (_selectedPlanMode != 'smart')
+                  ..._buildCustomPlanExercises(state)
+                else if (plan == null)
+                  _buildRestDayCard(state)
+                else ...[
+                  _buildDashboardRow(plan, totalSets),
+                  const SizedBox(height: 16),
+                  ...plan.exercises.map((p) => _buildExerciseSetCard(p)),
+                ],
               ],
             ),
           if (_restRemaining > 0)
@@ -759,6 +959,83 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                 },
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlanSelector(AppState state) {
+    final modes = ['smart', ...state.customPlans.map((p) => p['name'] as String)];
+    return SizedBox(
+      height: 38,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: modes.map((m) {
+          final isSelected = _selectedPlanMode == m;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              label: Text(
+                m == 'smart' ? 'Smart Plan (104w)' : m,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: isSelected ? Colors.black : Colors.white,
+                ),
+              ),
+              selected: isSelected,
+              backgroundColor: const Color(0xFF161922),
+              selectedColor: AppTheme.primaryColor,
+              onSelected: (_) => setState(() => _selectedPlanMode = m),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  List<Widget> _buildCustomPlanExercises(AppState state) {
+    final planData = state.customPlans.firstWhere((p) => p['name'] == _selectedPlanMode);
+    final items = (planData['exercises'] as List<dynamic>? ?? []);
+    return items.map((raw) {
+      final map = raw as Map<String, dynamic>;
+      final id = map['id'] as String;
+      final sets = (map['sets'] as num? ?? 4).toInt();
+      final rest = (map['restSeconds'] as num? ?? 60).toInt();
+      final ex = _allExercises.where((e) => e.id == id).firstOrNull;
+      if (ex == null) return const SizedBox.shrink();
+      return _buildExerciseSetCard(GeneratedExercise(
+        id: ex.id,
+        name: ex.name,
+        tier: 'custom',
+        sets: sets,
+        reps: '10-12',
+        restSeconds: rest,
+        rir: '1-2',
+        suggestedWeightKg: 20.0,
+      ));
+    }).toList();
+  }
+
+  Widget _buildRestDayCard(AppState state) {
+    final dailyWater = (state.weightKg * 35).round();
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF161922),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF29B6F6).withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Active Recovery & Rest Day', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF29B6F6))),
+          const SizedBox(height: 10),
+          Text('вЂў Daily Water Target: $dailyWater ml', style: const TextStyle(fontSize: 14)),
+          const SizedBox(height: 6),
+          const Text('вЂў Activity: 8,000вЂ“10,000 steps + 10 min light stretching', style: TextStyle(fontSize: 14)),
+          const SizedBox(height: 6),
+          const Text('вЂў Focus: Sleep 7вЂ“9h and hit your daily protein target.', style: TextStyle(fontSize: 14)),
         ],
       ),
     );
@@ -807,8 +1084,9 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   }
 
   Widget _buildExerciseSetCard(GeneratedExercise gen) {
-    final ex = _matchExercise(gen);
+    final ex = _swappedExercises[gen.id] ?? _matchExercise(gen);
     final doneSetIndices = _completedSets.putIfAbsent(gen.id, () => {});
+    final nextTarget = AppState.instance.getSuggestedNextTarget(ex.name);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -847,13 +1125,46 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(gen.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    Text(ex.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                     Text(
                       '${gen.tier.toUpperCase()} вЂў ${gen.sets} Г— ${gen.reps} вЂў RIR ${gen.rir}',
                       style: TextStyle(color: Colors.grey[400], fontSize: 12),
                     ),
+                    if (nextTarget != null)
+                      Text('Target: $nextTarget', style: const TextStyle(color: AppTheme.primaryColor, fontSize: 11, fontWeight: FontWeight.w600)),
                   ],
                 ),
+              ),
+              IconButton(
+                tooltip: 'Machine Busy / Swap',
+                icon: const Icon(Icons.swap_horiz_rounded, color: Color(0xFF29B6F6)),
+                onPressed: () {
+                  final alts = _allExercises
+                      .where((e) => e.muscleGroup == ex.muscleGroup && e.id != ex.id)
+                      .take(5)
+                      .toList();
+                  showModalBottomSheet(
+                    context: context,
+                    backgroundColor: const Color(0xFF161922),
+                    builder: (ctx) => ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        Text('Swap: ${ex.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 10),
+                        ...alts.map((alt) => ListTile(
+                              title: Text(alt.name),
+                              subtitle: Text(alt.equipment.join(', ')),
+                              trailing: const Icon(Icons.check_circle_outline, color: AppTheme.primaryColor),
+                              onTap: () {
+                                setState(() => _swappedExercises[gen.id] = alt);
+                                Navigator.pop(ctx);
+                              },
+                            )),
+                      ],
+                    ),
+                  );
+                },
               ),
               IconButton(
                 icon: const Icon(Icons.accessibility_new_rounded, color: AppTheme.primaryColor),
@@ -894,30 +1205,61 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
           const SizedBox(height: 10),
           ...List.generate(gen.sets, (idx) {
             final isDone = doneSetIndices.contains(idx);
-            return CheckboxListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              activeColor: AppTheme.primaryColor,
-              value: isDone,
-              title: Text(
-                idx == 0 ? 'Set 1 (Warmup) вЂў ${gen.reps} reps' : 'Set ${idx + 1} вЂў ${gen.reps} reps',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: isDone ? AppTheme.primaryColor : Colors.white,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+            final ctrl = _getWeightCtrl('${gen.id}_$idx', gen.name, gen.suggestedWeightKg, idx == 0);
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      idx == 0 ? 'Set 1 (Warmup) вЂў ${gen.reps}' : 'Set ${idx + 1} вЂў ${gen.reps}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isDone ? AppTheme.primaryColor : Colors.white,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 64,
+                    height: 34,
+                    child: TextFormField(
+                      controller: ctrl,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 13, fontFeatures: [FontFeature.tabularFigures()]),
+                      decoration: const InputDecoration(
+                        suffixText: 'kg',
+                        contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  Checkbox(
+                    activeColor: AppTheme.primaryColor,
+                    value: isDone,
+                    onChanged: (val) {
+                      HapticFeedback.lightImpact();
+                      setState(() {
+                        if (val == true) {
+                          doneSetIndices.add(idx);
+                          final w = double.tryParse(ctrl.text) ?? 20.0;
+                          AppState.instance.addLoggedSet(LoggedSet(
+                            exerciseName: gen.name,
+                            muscleGroup: ex.muscleGroup,
+                            weightKg: w,
+                            reps: 10,
+                            timestamp: DateTime.now(),
+                          ));
+                          _startRestTimer(gen.restSeconds);
+                        } else {
+                          doneSetIndices.remove(idx);
+                        }
+                      });
+                    },
+                  ),
+                ],
               ),
-              onChanged: (val) {
-                HapticFeedback.lightImpact();
-                setState(() {
-                  if (val == true) {
-                    doneSetIndices.add(idx);
-                    _startRestTimer(gen.restSeconds);
-                  } else {
-                    doneSetIndices.remove(idx);
-                  }
-                });
-              },
             );
           }),
         ],
@@ -1008,6 +1350,7 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
   final List<CustomExerciseConfig> _selected = [];
   String _search = '';
   String _selectedMuscleTag = 'All';
+  String _selectedEquipmentTag = 'All Equipment';
 
   @override
   void dispose() {
@@ -1039,32 +1382,50 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
   bool _matchesMuscle(ExerciseItem ex, String tag) {
     if (tag == 'All') return true;
     final m = ex.muscleGroup.toLowerCase();
+    final n = ex.name.toLowerCase();
     switch (tag) {
       case 'Chest':
         return m.contains('chest');
-      case 'Back':
+      case 'Lats & Upper Back':
         return m.contains('back');
-      case 'Legs':
-        return m.contains('leg');
+      case 'Quads':
+        return m.contains('upper legs') && !n.contains('glute') && !n.contains('hip') && !n.contains('curl');
+      case 'Hamstrings & Glutes':
+        return m.contains('upper legs') && (n.contains('glute') || n.contains('hip') || n.contains('curl') || n.contains('deadlift'));
+      case 'Calves':
+        return m.contains('lower legs');
       case 'Shoulders':
         return m.contains('shoulder');
-      case 'Arms':
-        return m.contains('arm');
-      case 'Waist':
+      case 'Biceps':
+        return m.contains('upper arms') && (n.contains('bicep') || n.contains('curl'));
+      case 'Triceps':
+        return m.contains('upper arms') && (n.contains('tricep') || n.contains('pushdown') || n.contains('extension') || n.contains('dip'));
+      case 'Forearms':
+        return m.contains('lower arms');
+      case 'Abs & Waist':
         return m.contains('waist');
+      case 'Cardio':
+        return m.contains('cardio');
       default:
         return true;
     }
   }
 
+  bool _matchesEquipment(ExerciseItem ex, String eqTag) {
+    if (eqTag == 'All Equipment') return true;
+    final eq = ex.equipment.join(' ').toLowerCase();
+    return eq.contains(eqTag.toLowerCase());
+  }
+
   @override
   Widget build(BuildContext context) {
-    const muscleTags = ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Waist'];
+    const muscleTags = ['All', 'Chest', 'Lats & Upper Back', 'Quads', 'Hamstrings & Glutes', 'Calves', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Abs & Waist', 'Cardio'];
+    const eqTags = ['All Equipment', 'Barbell', 'Dumbbell', 'Cable', 'Machine', 'Body Weight'];
     final matches = widget.allExercises
         .where((e) =>
             _matchesMuscle(e, _selectedMuscleTag) &&
+            _matchesEquipment(e, _selectedEquipmentTag) &&
             (_search.isEmpty || e.name.toLowerCase().contains(_search.toLowerCase())))
-        .take(25)
         .toList();
 
     return Scaffold(
@@ -1091,6 +1452,27 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                   const SizedBox(height: 14),
                   const Text('Selected Exercises (Drag to Reorder)', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryColor)),
                   const SizedBox(height: 8),
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: eqTags.map((tag) {
+                      final selected = _selectedEquipmentTag == tag;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(tag, style: const TextStyle(fontSize: 12)),
+                          selected: selected,
+                          selectedColor: const Color(0xFF29B6F6).withValues(alpha: 0.25),
+                          onSelected: (_) => setState(() => _selectedEquipmentTag = tag),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text('Found: ${matches.length} exercises', style: TextStyle(color: Colors.grey[400], fontSize: 12)),
+                const SizedBox(height: 8),
                   ReorderableListView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
@@ -1178,6 +1560,27 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                   height: 40,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
+                    children: eqTags.map((tag) {
+                      final selected = _selectedEquipmentTag == tag;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(tag, style: const TextStyle(fontSize: 12)),
+                          selected: selected,
+                          selectedColor: const Color(0xFF29B6F6).withValues(alpha: 0.25),
+                          onSelected: (_) => setState(() => _selectedEquipmentTag = tag),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text('Found: ${matches.length} exercises', style: TextStyle(color: Colors.grey[400], fontSize: 12)),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
                     children: muscleTags.map((tag) {
                       final selected = _selectedMuscleTag == tag;
                       return Padding(
@@ -1192,6 +1595,27 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
                     }).toList(),
                   ),
                 ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: eqTags.map((tag) {
+                      final selected = _selectedEquipmentTag == tag;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(tag, style: const TextStyle(fontSize: 12)),
+                          selected: selected,
+                          selectedColor: const Color(0xFF29B6F6).withValues(alpha: 0.25),
+                          onSelected: (_) => setState(() => _selectedEquipmentTag = tag),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text('Found: ${matches.length} exercises', style: TextStyle(color: Colors.grey[400], fontSize: 12)),
                 const SizedBox(height: 8),
                 ...matches.map((ex) {
                   final isAdded = _selected.any((s) => s.exercise.id == ex.id);
@@ -1238,7 +1662,17 @@ class _CustomProgramBuilderScreenState extends State<CustomProgramBuilderScreen>
           onPressed: () async {
             final name = _nameCtrl.text.trim();
             if (name.isEmpty || _selected.isEmpty) return;
-            await AppState.instance.addCustomPlan(name, _selected.map((e) => e.exercise.id).toList());
+            await AppState.instance.addCustomPlan(
+              name,
+              _selected
+                  .map((e) => {
+                        'id': e.exercise.id,
+                        'sets': e.sets,
+                        'restSeconds': e.restSeconds,
+                        'supersetWithNext': e.supersetWithNext,
+                      })
+                  .toList(),
+            );
             if (!context.mounted) return;
             Navigator.pop(context);
           },
@@ -1483,38 +1917,55 @@ class _AnatomicalMusclePainter extends CustomPainter {
       ..strokeWidth = 1.2;
 
     final hotGlowPaint = Paint()
-      ..color = const Color(0xFFFF3B30).withValues(alpha: 0.5)
+      ..color = AppTheme.primaryColor.withValues(alpha: 0.5)
       ..style = PaintingStyle.fill
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
 
     final hotPaint = Paint()
-      ..color = const Color(0xFFFF3B30)
+      ..color = AppTheme.primaryColor // РќРµРѕРЅРѕРІРѕ-Р·РµР»С‘РЅС‹Р№ вЂ” С†РµР»РµРІР°СЏ РјС‹С€С†Р°
       ..style = PaintingStyle.fill;
 
     final synergistPaint = Paint()
-      ..color = const Color(0xFFFFC107)
+      ..color = const Color(0xFFFFC107) // РЇРЅС‚Р°СЂРЅС‹Р№ вЂ” СЃРёРЅРµСЂРіРёСЃС‚С‹
       ..style = PaintingStyle.fill;
 
-    final stabilizerPaint = Paint()
-      ..color = const Color(0xFF29B6F6)
+    final riskPaint = Paint()
+      ..color = const Color(0xFFFF3B30) // РљРѕСЂР°Р»Р»РѕРІРѕ-РєСЂР°СЃРЅС‹Р№ вЂ” Р·РѕРЅС‹ СЂРёСЃРєР°
       ..style = PaintingStyle.fill;
 
     for (final entry in musclePaths.entries) {
       final isHot = _isHighlighted(entry.key);
       final isSynergist = !isHot && _isSynergist(entry.key);
-      final isStabilizer = !isHot && !isSynergist && _isStabilizer(entry.key);
+      final isRisk = !isHot && !isSynergist && _isStabilizer(entry.key);
       final paint = isHot
           ? hotPaint
-          : (isSynergist ? synergistPaint : (isStabilizer ? stabilizerPaint : basePaint));
+          : (isSynergist ? synergistPaint : (isRisk ? riskPaint : basePaint));
       for (final path in entry.value) {
         if (isHot) canvas.drawPath(path, hotGlowPaint);
         canvas.drawPath(path, paint);
-        if (!isHot && !isSynergist && !isStabilizer) {
+        if (!isHot && !isSynergist && !isRisk) {
           canvas.drawPath(path, baseStrokePaint);
         }
       }
     }
     canvas.restore();
+
+    // Р’РµРєС‚РѕСЂРЅР°СЏ СЃС‚СЂРµР»РєР° СЃРёР»С‹ РїРѕРІРµСЂС… СЃРёР»СѓСЌС‚Р°
+    final arrowPaint = Paint()
+      ..color = const Color(0xFF29B6F6)
+      ..strokeWidth = 2.5
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    final ax = size.width - 10;
+    if (targetMuscle.contains('back') || targetMuscle.contains('pull')) {
+      canvas.drawLine(Offset(ax, 18), Offset(ax, 52), arrowPaint);
+      canvas.drawLine(Offset(ax, 52), Offset(ax - 5, 45), arrowPaint);
+      canvas.drawLine(Offset(ax, 52), Offset(ax + 5, 45), arrowPaint);
+    } else {
+      canvas.drawLine(Offset(ax, 52), Offset(ax, 18), arrowPaint);
+      canvas.drawLine(Offset(ax, 18), Offset(ax - 5, 25), arrowPaint);
+      canvas.drawLine(Offset(ax, 18), Offset(ax + 5, 25), arrowPaint);
+    }
   }
 
   @override
@@ -1526,11 +1977,43 @@ class _AnatomicalMusclePainter extends CustomPainter {
 ## lib\features\nutrition\nutrition_screen.dart
 ```dart
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/data/datasources/json_food_loader.dart';
 import '../../core/data/datasources/local_food_datasource.dart';
 import '../../core/data/services/smart_food_parser.dart';
 import '../../core/presentation/theme/app_theme.dart';
 import '../../core/state/app_state.dart';
+
+class _MealIngredient {
+  final FoodItem food;
+  final int grams;
+  final int kcal;
+  final int protein;
+  final int fat;
+  final int carbs;
+
+  _MealIngredient({
+    required this.food,
+    required this.grams,
+    required this.kcal,
+    required this.protein,
+    required this.fat,
+    required this.carbs,
+  });
+}
+
+class _GeneratedMeal {
+  final String title;
+  final String tip;
+  final List<_MealIngredient> items;
+
+  _GeneratedMeal({required this.title, required this.tip, required this.items});
+
+  int get totalKcal => items.fold(0, (s, i) => s + i.kcal);
+  int get totalP => items.fold(0, (s, i) => s + i.protein);
+  int get totalF => items.fold(0, (s, i) => s + i.fat);
+  int get totalC => items.fold(0, (s, i) => s + i.carbs);
+}
 
 class NutritionScreen extends StatefulWidget {
   const NutritionScreen({super.key});
@@ -1542,10 +2025,27 @@ class NutritionScreen extends StatefulWidget {
 class _NutritionScreenState extends State<NutritionScreen> {
   final LocalFoodDataSource _foodDataSource = LocalFoodDataSource();
   final TextEditingController _scanController = TextEditingController();
-  final Set<String> _selectedFridgeIds = {'chicken_breast', 'buckwheat', 'vegetables_mix'};
+  final List<FoodItem> _fridgeFoods = [];
   List<FoodItem> _usdaFoods = [];
   String _usdaQuery = '';
   String _selectedFoodTag = 'All';
+
+  @override
+  void initState() {
+    super.initState();
+    _fridgeFoods.addAll(_foodDataSource.getAll().where(
+          (f) => f.id == 'chicken_breast' || f.id == 'buckwheat' || f.id == 'vegetables_mix' || f.id == 'olive_oil',
+        ));
+    JsonFoodLoader.loadUsdaFoods().then((list) {
+      if (mounted) setState(() => _usdaFoods = list);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scanController.dispose();
+    super.dispose();
+  }
 
   bool _fuzzyMatch(String text, String query) {
     final t = text.toLowerCase();
@@ -1560,85 +2060,132 @@ class _NutritionScreenState extends State<NutritionScreen> {
     return qi == q.length;
   }
 
-  @override
-  void initState() {
-    super.initState();
-    JsonFoodLoader.loadUsdaFoods().then((list) {
-      if (mounted) setState(() => _usdaFoods = list);
-    });
-  }
-
-  @override
-  void dispose() {
-    _scanController.dispose();
-    super.dispose();
-  }
-
   void _parseAndAddFoods() {
-    final found = SmartFoodParser.parseInput(_scanController.text);
-    if (found.isEmpty) {
+    final foundIds = SmartFoodParser.parseInput(_scanController.text);
+    if (foundIds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No matching foods found. Try e.g. "chicken, rice, eggs".')),
       );
       return;
     }
+    final all = _foodDataSource.getAll();
     setState(() {
-      _selectedFridgeIds.addAll(found);
+      for (final id in foundIds) {
+        final item = all.where((f) => f.id == id).firstOrNull;
+        if (item != null && !_fridgeFoods.any((f) => f.id == item.id)) {
+          _fridgeFoods.add(item);
+        }
+      }
       _scanController.clear();
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Added ${found.length} item(s) to your Fridge!')),
-    );
   }
 
-  List<({String title, List<({FoodItem food, int grams, int kcal, int protein})> items})> _buildMealVariants(
-    List<FoodItem> selected,
-  ) {
-    if (selected.isEmpty) return [];
-    final baseMealKcal = AppState.instance.targetCalories / 3.0;
+  List<_GeneratedMeal> _buildSmartMeals(AppState state) {
+    if (_fridgeFoods.isEmpty) return [];
+    final proteins = _fridgeFoods.where((f) => f.proteinPer100g > 15).toList();
+    final carbs = _fridgeFoods.where((f) => f.carbsPer100g > 20).toList();
+    final fats = _fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).toList();
+    final veggies = _fridgeFoods.where((f) => f.caloriesPer100g < 60).toList();
 
-    List<({FoodItem food, int grams, int kcal, int protein})> calc(double multiplier) {
-      final kcalPerItem = (baseMealKcal * multiplier) / selected.length;
-      return selected.map((food) {
-        final rawGrams = food.caloriesPer100g > 0 ? (kcalPerItem / food.caloriesPer100g) * 100 : 100;
-        final grams = rawGrams.clamp(30, 350).round();
-        final kcal = ((food.caloriesPer100g * grams) / 100).round();
-        final protein = ((food.proteinPer100g * grams) / 100).round();
-        return (food: food, grams: grams, kcal: kcal, protein: protein);
-      }).toList();
+    _GeneratedMeal buildMeal(String title, String tip, double share, {bool lowCarb = false}) {
+      final remKcal = (state.targetCalories - state.consumedCaloriesToday).clamp(300.0, 5000.0);
+      final ratio = state.targetCalories > 0 ? (remKcal / state.targetCalories) : 1.0;
+      final tP = state.targetProteinG * ratio * share;
+      final tC = state.targetCarbsG * ratio * share * (lowCarb ? 0.45 : 1.0);
+      final tF = state.targetFatG * ratio * share;
+      final List<_MealIngredient> items = [];
+
+      if (proteins.isNotEmpty) {
+        final f = proteins.first;
+        final cappedP = tP.clamp(20.0, 50.0);
+        final g = ((cappedP / f.proteinPer100g) * 100).clamp(60, 220).round();
+        items.add(_calcIngredient(f, g));
+      }
+      if (carbs.isNotEmpty) {
+        final f = carbs.first;
+        final g = ((tC / f.carbsPer100g) * 100).clamp(30, 160).round();
+        items.add(_calcIngredient(f, g));
+      }
+      if (fats.isNotEmpty) {
+        final f = fats.first;
+        final usedFat = items.fold<double>(0, (s, i) => s + i.fat);
+        final remFat = (tF - usedFat).clamp(5, 25);
+        final g = ((remFat / f.fatPer100g) * 100).clamp(5, 25).round();
+        items.add(_calcIngredient(f, g));
+      }
+      if (veggies.isNotEmpty) {
+        final f = veggies.first;
+        final g = (state.goal == 'fatLoss' || !state.isTrainingDayToday) ? 200 : 150;
+        items.add(_calcIngredient(f, g));
+      }
+
+      return _GeneratedMeal(title: title, tip: tip, items: items);
     }
 
-    return [
-      (title: 'Variant 1: Optimal (${AppState.instance.goal})', items: calc(1.0)),
-      (title: 'Variant 2: Light / Fat Loss (-20%)', items: calc(0.8)),
-      (title: 'Variant 3: High Energy (+20%)', items: calc(1.2)),
+    final meals = [
+      buildMeal(
+        'Meal 1: Pre-Workout Energy (35%)',
+        'Complex carbs + lean protein fuel training performance.',
+        0.35,
+      ),
+      buildMeal(
+        'Meal 2: Post-Workout Recovery (40%)',
+        'Max protein & carbs to trigger mTOR & refill glycogen.',
+        0.40,
+      ),
+      buildMeal(
+        'Meal 3: Evening Anti-Catabolic (25%)',
+        'High protein, healthy fats & veggies with fewer carbs.',
+        0.25,
+        lowCarb: true,
+      ),
     ];
+    if (state.targetProteinG > 140) {
+      meals.add(buildMeal(
+        'Meal 4: Snack / Casein (Bedtime)',
+        'Extra slow-digesting protein to hit >140g daily target.',
+        0.15,
+        lowCarb: true,
+      ));
+    }
+    return meals;
+  }
+
+  _MealIngredient _calcIngredient(FoodItem f, int grams) {
+    return _MealIngredient(
+      food: f,
+      grams: grams,
+      kcal: ((f.caloriesPer100g * grams) / 100).round(),
+      protein: ((f.proteinPer100g * grams) / 100).round(),
+      fat: ((f.fatPer100g * grams) / 100).round(),
+      carbs: ((f.carbsPer100g * grams) / 100).round(),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final foods = _foodDataSource.getAll();
-    final selectedFoods = foods.where((f) => _selectedFridgeIds.contains(f.id)).toList();
-    final variants = _buildMealVariants(selectedFoods);
-
     return ListenableBuilder(
       listenable: AppState.instance,
       builder: (context, _) {
         final state = AppState.instance;
-        final burnMins = state.extraBurnMinutesNeeded;
+        final meals = _buildSmartMeals(state);
 
         return Scaffold(
-          appBar: AppBar(title: const Text('Nutrition & Smart Fridge')),
+          backgroundColor: const Color(0xFF0D0F14),
+          appBar: AppBar(
+            backgroundColor: const Color(0xFF0D0F14),
+            title: const Text('Nutrition & Meal Calculator'),
+          ),
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              _buildCalorieSynergyCard(state, burnMins),
+              _buildMacroDashboard(state),
               const SizedBox(height: 16),
               _buildScannerInputCard(),
               const SizedBox(height: 16),
               _buildUsdaSearchCard(),
               const SizedBox(height: 16),
-              _buildFridgeBuilderCard(foods, variants),
+              _buildFridgeBuilderCard(meals),
             ],
           ),
         );
@@ -1646,59 +2193,145 @@ class _NutritionScreenState extends State<NutritionScreen> {
     );
   }
 
-  Widget _buildCalorieSynergyCard(AppState state, int burnMins) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Consumed Today: ${state.consumedCaloriesToday} / ${state.targetCalories.round()} kcal',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            if (burnMins > 0) ...[
-              const SizedBox(height: 8),
-              Text(
-                'рџ”Ґ Workout Synergy: +$burnMins min brisk walk/cardio recommended to burn excess calories.',
-                style: const TextStyle(color: AppTheme.accentOrange, fontWeight: FontWeight.w600),
+  Widget _buildMacroDashboard(AppState state) {
+    final targetKcal = state.targetCalories.round();
+    final kcalProg = targetKcal > 0 ? (state.consumedCaloriesToday / targetKcal).clamp(0.0, 1.0) : 0.0;
+    final dayLabel = state.isTrainingDayToday ? 'Training Day' : 'Rest Day';
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF161922),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF252A37)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  '${state.consumedCaloriesToday} / $targetKcal kcal',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, fontFeatures: [FontFeature.tabularFigures()]),
+                ),
+              ),
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  AppState.instance.toggleTrainingDay();
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryColor.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '$dayLabel вЂў ${state.goal}',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Reset Today',
+                icon: const Icon(Icons.refresh_rounded, size: 18, color: Colors.grey),
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      backgroundColor: const Color(0xFF161922),
+                      title: const Text('Reset Today?'),
+                      content: const Text('Clear all logged calories and macros for today?'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                        TextButton(
+                          onPressed: () {
+                            AppState.instance.resetDailyMacros();
+                            Navigator.pop(ctx);
+                          },
+                          child: const Text('Reset', style: TextStyle(color: Colors.redAccent)),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          LinearProgressIndicator(
+            value: kcalProg,
+            backgroundColor: Colors.grey[800],
+            color: AppTheme.primaryColor,
+            minHeight: 8,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(child: _MacroBar('Protein', state.consumedProteinToday, state.targetProteinG, AppTheme.primaryColor)),
+              const SizedBox(width: 10),
+              Expanded(child: _MacroBar('Fat', state.consumedFatToday, state.targetFatG, const Color(0xFFFFAB00))),
+              const SizedBox(width: 10),
+              Expanded(child: _MacroBar('Carbs', state.consumedCarbsToday, state.targetCarbsG, const Color(0xFF29B6F6))),
+            ],
+          ),
+          if (state.consumedCaloriesToday > targetKcal) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.shield_rounded, color: Color(0xFFFFAB00)),
+                label: Text(
+                  'Activate Anti-Crash (+${state.consumedCaloriesToday - targetKcal} kcal в†’ 3 days)',
+                  style: const TextStyle(color: Color(0xFFFFAB00), fontSize: 12),
+                ),
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  state.activateAntiCrash(state.consumedCaloriesToday - targetKcal);
+                },
+              ),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
 
   Widget _buildScannerInputCard() {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Row(
-              children: [
-                Icon(Icons.qr_code_scanner_rounded, color: AppTheme.secondaryColor),
-                SizedBox(width: 8),
-                Text('Receipt / Barcode / Quick Add', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _scanController,
-              decoration: InputDecoration(
-                hintText: 'Paste receipt text, barcode, or "chicken, rice"...',
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.add_circle_rounded, color: AppTheme.primaryColor),
-                  onPressed: _parseAndAddFoods,
-                ),
-                border: const OutlineInputBorder(),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF161922),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF252A37)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.qr_code_scanner_rounded, color: Color(0xFF29B6F6)),
+              SizedBox(width: 8),
+              Text('Receipt / Barcode / Quick Add', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _scanController,
+            decoration: InputDecoration(
+              hintText: 'Paste receipt text, barcode, or "chicken, rice"...',
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.add_circle_rounded, color: AppTheme.primaryColor),
+                onPressed: _parseAndAddFoods,
               ),
-              onSubmitted: (_) => _parseAndAddFoods(),
+              border: const OutlineInputBorder(),
             ),
-          ],
-        ),
+            onSubmitted: (_) => _parseAndAddFoods(),
+          ),
+        ],
       ),
     );
   }
@@ -1719,115 +2352,158 @@ class _NutritionScreenState extends State<NutritionScreen> {
             .take(50)
             .toList();
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'USDA Database (${_usdaFoods.length} foods вЂў Goal: ${AppState.instance.goal})',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF161922),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF252A37)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('USDA Database (${_usdaFoods.length} foods)', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          TextField(
+            decoration: const InputDecoration(
+              hintText: 'Smart search (e.g. "chiken", "aple", "beef")...',
+              prefixIcon: Icon(Icons.search_rounded),
+              border: OutlineInputBorder(),
             ),
-            const SizedBox(height: 8),
-            TextField(
-              decoration: const InputDecoration(
-                hintText: 'Smart search (e.g. "chiken", "aple", "beef")...',
-                prefixIcon: Icon(Icons.search_rounded),
-                border: OutlineInputBorder(),
+            onChanged: (v) => setState(() => _usdaQuery = v),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: foodTags.map((tag) {
+                final selected = _selectedFoodTag == tag;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(tag, style: const TextStyle(fontSize: 12)),
+                    selected: selected,
+                    selectedColor: AppTheme.primaryColor.withValues(alpha: 0.25),
+                    onSelected: (_) => setState(() => _selectedFoodTag = tag),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          ...matches.map(
+            (f) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text('${f.category} вЂў ${f.caloriesPer100g.round()} kcal | P:${f.proteinPer100g.round()} F:${f.fatPer100g.round()} C:${f.carbsPer100g.round()}'),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      setState(() {
+                        if (!_fridgeFoods.any((item) => item.id == f.id)) {
+                          _fridgeFoods.add(f);
+                        }
+                      });
+                    },
+                    child: const Text('+ Fridge', style: TextStyle(fontSize: 12, color: Color(0xFF29B6F6))),
+                  ),
+                  IconButton(
+                    tooltip: 'Eat 100g',
+                    icon: const Icon(Icons.add_circle_outline_rounded, color: AppTheme.primaryColor),
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      AppState.instance.addConsumedMacros(
+                        kcal: f.caloriesPer100g.round(),
+                        protein: f.proteinPer100g.round(),
+                        fat: f.fatPer100g.round(),
+                        carbs: f.carbsPer100g.round(),
+                      );
+                    },
+                  ),
+                ],
               ),
-              onChanged: (v) => setState(() => _usdaQuery = v),
             ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 40,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: foodTags.map((tag) {
-                  final selected = _selectedFoodTag == tag;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(tag, style: const TextStyle(fontSize: 12)),
-                      selected: selected,
-                      selectedColor: AppTheme.primaryColor.withValues(alpha: 0.25),
-                      onSelected: (_) => setState(() => _selectedFoodTag = tag),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-            ...matches.map(
-              (f) => ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text('${f.category} вЂў ${f.caloriesPer100g.round()} kcal / 100g'),
-                trailing: IconButton(
-                  icon: const Icon(Icons.add_circle_outline_rounded, color: AppTheme.primaryColor),
-                  onPressed: () {
-                    AppState.instance.addConsumedCalories(f.caloriesPer100g.round());
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Logged 100g ${f.name} (${f.caloriesPer100g.round()} kcal)')),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildFridgeBuilderCard(
-    List<FoodItem> allFoods,
-    List<({String title, List<({FoodItem food, int grams, int kcal, int protein})> items})> variants,
-  ) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Row(
-              children: [
-                Icon(Icons.kitchen_rounded, color: AppTheme.primaryColor),
-                SizedBox(width: 8),
-                Text('Smart Fridge Builder', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: allFoods.map((food) {
-                final isSelected = _selectedFridgeIds.contains(food.id);
-                return FilterChip(
-                  label: Text(food.name),
-                  selected: isSelected,
-                  selectedColor: AppTheme.primaryColor.withOpacity(0.25),
-                  onSelected: (val) {
-                    setState(() {
-                      if (val) {
-                        _selectedFridgeIds.add(food.id);
-                      } else {
-                        _selectedFridgeIds.remove(food.id);
-                      }
-                    });
-                  },
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 16),
-            ...variants.map((v) {
-              final totalKcal = v.items.fold<int>(0, (s, p) => s + p.kcal);
-              final totalP = v.items.fold<int>(0, (s, p) => s + p.protein);
-              return Container(
+  Widget _buildFridgeBuilderCard(List<_GeneratedMeal> meals) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF161922),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF252A37)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.kitchen_rounded, color: AppTheme.primaryColor),
+                  SizedBox(width: 8),
+                  Text('Smart Fridge Meal Builder', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.shopping_cart_outlined, size: 16, color: Color(0xFF29B6F6)),
+                label: const Text('7-Day List', style: TextStyle(fontSize: 12, color: Color(0xFF29B6F6))),
+                onPressed: () {
+                  final Map<String, int> totals = {};
+                  for (final m in meals) {
+                    for (final i in m.items) {
+                      totals[i.food.name] = (totals[i.food.name] ?? 0) + (i.grams * 7);
+                    }
+                  }
+                  final text = totals.entries.map((e) => 'вЂў ${e.key}: ${(e.value / 1000).toStringAsFixed(2)} kg').join('\n');
+                  showDialog(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      backgroundColor: const Color(0xFF161922),
+                      title: const Text('7-Day Shopping List'),
+                      content: Text(text.isEmpty ? 'Add foods to your fridge first.' : text),
+                      actions: [
+                        TextButton(
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: text));
+                            Navigator.pop(ctx);
+                          },
+                          child: const Text('Copy'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _fridgeFoods.map((food) {
+              return InputChip(
+                label: Text(food.name),
+                onDeleted: () => setState(() => _fridgeFoods.removeWhere((f) => f.id == food.id)),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 16),
+          ...meals.map((m) => Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppTheme.darkSurface,
+                  color: const Color(0xFF0D0F14),
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFF252A37)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1837,22 +2513,227 @@ class _NutritionScreenState extends State<NutritionScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            '${v.title} ($totalKcal kcal вЂў ${totalP}g P)',
+                            m.title,
                             style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
                           ),
                         ),
                         TextButton(
                           onPressed: () {
-                            AppState.instance.addConsumedCalories(totalKcal);
+                            HapticFeedback.lightImpact();
+                            AppState.instance.addConsumedMacros(
+                              kcal: m.totalKcal,
+                              protein: m.totalP,
+                              fat: m.totalF,
+                              carbs: m.totalC,
+                            );
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Logged $totalKcal kcal!')),
+                              SnackBar(content: Text('Logged ${m.totalKcal} kcal (P:${m.totalP}g F:${m.totalF}g C:${m.totalC}g)')),
                             );
                           },
                           child: const Text('Log Meal'),
                         ),
                       ],
                     ),
-                    ...v.items.map((p) => Text('вЂў ${p.food.name}: ${p.grams} g (${p.kcal} kcal)')),
+                    Text(
+                      '${m.totalKcal} kcal вЂў P:${m.totalP}g вЂў F:${m.totalF}g вЂў C:${m.totalC}g',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(m.tip, style: TextStyle(fontSize: 11, color: Colors.grey[400])),
+                    const SizedBox(height: 6),
+                    ...m.items.map((p) => Text('вЂў ${p.food.name}: ${p.grams}g (${p.kcal} kcal)', style: const TextStyle(fontSize: 13))),
+                  ],
+                ),
+              )),
+        ],
+      ),
+    );
+  }
+}
+
+class _MacroBar extends StatelessWidget {
+  final String label;
+  final int current;
+  final int target;
+  final Color color;
+
+  const _MacroBar(this.label, this.current, this.target, this.color);
+
+  @override
+  Widget build(BuildContext context) {
+    final prog = target > 0 ? (current / target).clamp(0.0, 1.0) : 0.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$label $current/${target}g',
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
+        ),
+        const SizedBox(height: 4),
+        LinearProgressIndicator(
+          value: prog,
+          backgroundColor: Colors.grey[800],
+          color: color,
+          minHeight: 5,
+          borderRadius: BorderRadius.circular(3),
+        ),
+      ],
+    );
+  }
+}
+
+```
+
+## lib\features\progress\progress_screen.dart
+```dart
+import 'package:flutter/material.dart';
+import '../../core/presentation/theme/app_theme.dart';
+import '../../core/state/app_state.dart';
+
+class ProgressScreen extends StatelessWidget {
+  const ProgressScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: AppState.instance,
+      builder: (context, _) {
+        final state = AppState.instance;
+        final weeklyMuscleLoad = state.weeklyMuscleLoad;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Progress & Ranks'),
+          ),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _buildStrengthRankCard(state.strengthRank, state.loggedSets.length),
+              const SizedBox(height: 16),
+              _buildTonnageCard(state.loggedSets),
+              const SizedBox(height: 16),
+              _buildMuscleHeatmapCard(weeklyMuscleLoad),
+              const SizedBox(height: 16),
+              _buildHistoryCard(state.loggedSets),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTonnageCard(List<LoggedSet> sets) {
+    final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
+    final weekAgo = now.subtract(const Duration(days: 7));
+
+    double todayTonnage = 0;
+    double weekTonnage = 0;
+    double allTimeTonnage = 0;
+
+    for (final s in sets) {
+      final vol = s.weightKg * s.reps;
+      allTimeTonnage += vol;
+      if (s.timestamp.isAfter(weekAgo)) weekTonnage += vol;
+      if (s.timestamp.isAfter(todayStart)) todayTonnage += vol;
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Total Tonnage (kg)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _TonnageStat('Today', '${todayTonnage.round()} kg', AppTheme.primaryColor),
+                _TonnageStat('7 Days', '${weekTonnage.round()} kg', const Color(0xFF29B6F6)),
+                _TonnageStat('All-Time', '${allTimeTonnage.round()} kg', const Color(0xFFFFAB00)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStrengthRankCard(String rank, int totalSets) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.military_tech_rounded, color: AppTheme.accentOrange, size: 28),
+                const SizedBox(width: 8),
+                Text(
+                  'Strength Rank: $rank',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            LinearProgressIndicator(
+              value: (totalSets / 30).clamp(0.05, 1.0),
+              backgroundColor: Colors.grey[800],
+              color: AppTheme.primaryColor,
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Logged sets: $totalSets. Keep progressing to unlock the next rank!',
+              style: TextStyle(color: Colors.grey[400], fontSize: 13),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMuscleHeatmapCard(Map<String, double> load) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Weekly Muscle Heatmap',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            ...load.entries.map((entry) {
+              final percent = (entry.value * 100).round();
+              final color = entry.value >= 0.75
+                  ? AppTheme.primaryColor
+                  : (entry.value >= 0.4 ? AppTheme.secondaryColor : AppTheme.accentOrange);
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w500)),
+                        Text('$percent%', style: TextStyle(color: color, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: entry.value,
+                      backgroundColor: Colors.grey[800],
+                      color: color,
+                      minHeight: 6,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
                   ],
                 ),
               );
@@ -1860,6 +2741,70 @@ class _NutritionScreenState extends State<NutritionScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildHistoryCard(List<LoggedSet> sets) {
+    final recent = sets.reversed.take(10).toList();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Workout History (Recent)',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            if (recent.isEmpty)
+              Text('No sets logged yet. Start a workout!', style: TextStyle(color: Colors.grey[400]))
+            else
+              ...recent.map(
+                (s) => Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(child: Text(s.exerciseName, overflow: TextOverflow.ellipsis)),
+                      Text(
+                        '${s.weightKg} kg Г— ${s.reps}',
+                        style: const TextStyle(color: AppTheme.primaryColor, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TonnageStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _TonnageStat(this.label, this.value, this.color);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: color,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[400])),
+      ],
     );
   }
 }

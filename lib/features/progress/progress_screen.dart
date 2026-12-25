@@ -22,6 +22,8 @@ class ProgressScreen extends StatelessWidget {
             children: [
               _buildStrengthRankCard(state.strengthRank, state.loggedSets.length),
               const SizedBox(height: 16),
+              _buildTonnageCard(state.loggedSets),
+              const SizedBox(height: 16),
               _buildMuscleHeatmapCard(weeklyMuscleLoad),
               const SizedBox(height: 16),
               _buildHistoryCard(state.loggedSets),
@@ -29,6 +31,44 @@ class ProgressScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildTonnageCard(List<LoggedSet> sets) {
+    final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
+    final weekAgo = now.subtract(const Duration(days: 7));
+
+    double todayTonnage = 0;
+    double weekTonnage = 0;
+    double allTimeTonnage = 0;
+
+    for (final s in sets) {
+      final vol = s.weightKg * s.reps;
+      allTimeTonnage += vol;
+      if (s.timestamp.isAfter(weekAgo)) weekTonnage += vol;
+      if (s.timestamp.isAfter(todayStart)) todayTonnage += vol;
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Total Tonnage (kg)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _TonnageStat('Today', '${todayTonnage.round()} kg', AppTheme.primaryColor),
+                _TonnageStat('7 Days', '${weekTonnage.round()} kg', const Color(0xFF29B6F6)),
+                _TonnageStat('All-Time', '${allTimeTonnage.round()} kg', const Color(0xFFFFAB00)),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -150,6 +190,33 @@ class ProgressScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _TonnageStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _TonnageStat(this.label, this.value, this.color);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: color,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[400])),
+      ],
     );
   }
 }

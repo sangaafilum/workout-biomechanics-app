@@ -8,6 +8,7 @@ class GeneratedExercise {
   final String reps;
   final int restSeconds;
   final String rir;
+  final double suggestedWeightKg;
 
   GeneratedExercise({
     required this.id,
@@ -17,6 +18,7 @@ class GeneratedExercise {
     required this.reps,
     required this.restSeconds,
     required this.rir,
+    required this.suggestedWeightKg,
   });
 }
 
@@ -57,6 +59,8 @@ class PeriodizedWorkoutEngine {
     required String gender,
     required String goalKey,
     required double userWeightKg,
+    String location = 'gym',
+    Map<String, double>? baseMaxWeights,
   }) {
     final int blockIndex = (weekNumber - 1) ~/ 8;
     final int weekInCycle = ((weekNumber - 1) % 8) + 1;
@@ -100,15 +104,27 @@ class PeriodizedWorkoutEngine {
           : goal['reps_isolation'] as String;
 
       final int restSec = weekInCycle == 8 ? (baseRest * 0.8).round() : baseRest;
+      final double baseW = _estimateBaseWeight(exData['id'] as String, isCompound, userWeightKg, baseMaxWeights);
+      final double phaseMult = weekInCycle == 8
+          ? 0.70
+          : (weekInCycle <= 2 ? 0.80 : (weekInCycle <= 4 ? 0.92 : (weekInCycle == 6 ? 1.07 : 1.0)));
+      final double blockMult = 1.0 + (blockIndex * 0.015);
+      final double step = isCompound ? 2.5 : 1.0;
+      final double suggestedW = ((baseW * phaseMult * blockMult) / step).round() * step;
+
+      final String exName = location == 'home'
+          ? '${exData['name']} (Home / Dumbbell)'
+          : exData['name'] as String;
 
       exercises.add(GeneratedExercise(
         id: exData['id'] as String,
-        name: exData['name'] as String,
+        name: exName,
         tier: exData['tier'] as String,
         sets: finalSets,
         reps: reps,
         restSeconds: restSec,
         rir: phase['rir'] as String,
+        suggestedWeightKg: suggestedW.clamp(5.0, 300.0),
       ));
 
       totalSeconds += (finalSets * 45) + ((finalSets - 1) * restSec) + 90;
@@ -134,5 +150,15 @@ class PeriodizedWorkoutEngine {
       hydrationSchedule: 'Drink ~$mlPerSip ml every $sipIntervalMin min (between sets)',
       progressionAdvice: goal['progression_rule'] as String,
     );
+  }
+
+  double _estimateBaseWeight(String id, bool isCompound, double weightKg, Map<String, double>? maxes) {
+    final m = maxes ?? {};
+    if (id.contains('bench') || id.contains('chest')) return m['bench_press'] ?? weightKg * 0.75;
+    if (id.contains('squat') || id.contains('leg_press')) return m['squat'] ?? weightKg * 1.0;
+    if (id.contains('deadlift') || id.contains('rdl') || id.contains('hip_thrust')) return m['deadlift'] ?? weightKg * 1.1;
+    if (id.contains('press') || id.contains('arnold')) return m['overhead_press'] ?? weightKg * 0.45;
+    if (id.contains('row') || id.contains('pulldown')) return m['row'] ?? weightKg * 0.70;
+    return isCompound ? weightKg * 0.6 : weightKg * 0.25;
   }
 }

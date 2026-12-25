@@ -24,15 +24,18 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   List<ExerciseItem> _allExercises = [];
   PeriodizedWorkoutEngine? _engine;
   bool _isLoading = true;
-  int _selectedDayIndex = 0;
+  int _selectedDayIndex = DateTime.now().weekday - 1;
   int _weekNumber = 1;
   int _waterConsumedMl = 0;
+  String _selectedPlanMode = 'smart'; // 'smart' | custom plan name
 
   Timer? _restTimer;
   int _restRemaining = 0;
   int _restTotal = 45;
 
   final Map<String, Set<int>> _completedSets = {};
+  final Map<String, TextEditingController> _weightControllers = {};
+  final Map<String, ExerciseItem> _swappedExercises = {};
 
   @override
   void initState() {
@@ -57,6 +60,9 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   @override
   void dispose() {
     _restTimer?.cancel();
+    for (final c in _weightControllers.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -73,11 +79,12 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     }
   }
 
-  int _mapDayIndex(int weekdayIdx) {
+  int? _mapDayIndex(int weekdayIdx) {
     if (weekdayIdx == 0) return 1;
-    if (weekdayIdx == 2) return 2;
-    if (weekdayIdx == 4) return 3;
-    return 4;
+    if (weekdayIdx == 1) return 2;
+    if (weekdayIdx == 3) return 3;
+    if (weekdayIdx == 4) return 4;
+    return null;
   }
 
   ExerciseItem _matchExercise(GeneratedExercise gen) {
@@ -117,16 +124,30 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     });
   }
 
+  TextEditingController _getWeightCtrl(String key, String exerciseName, double suggestedWeight, bool isWarmup) {
+    return _weightControllers.putIfAbsent(key, () {
+      final last = AppState.instance.getLastSetForExercise(exerciseName);
+      final base = last != null ? last.weightKg : suggestedWeight;
+      final w = isWarmup ? ((base * 0.5 / 2.5).round() * 2.5).clamp(5.0, 200.0) : base;
+      return TextEditingController(text: w.toStringAsFixed(1));
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppState.instance;
-    final plan = _engine?.generateDay(
-      weekNumber: _weekNumber,
-      dayIndex: _mapDayIndex(_selectedDayIndex),
-      gender: state.gender,
-      goalKey: _mapGoalKey(state.goal),
-      userWeightKg: state.weightKg,
-    );
+    final dayIdx = _mapDayIndex(_selectedDayIndex);
+    final plan = (dayIdx != null && _engine != null)
+        ? _engine!.generateDay(
+            weekNumber: _weekNumber,
+            dayIndex: dayIdx,
+            gender: state.gender,
+            goalKey: _mapGoalKey(state.goal),
+            userWeightKg: state.weightKg,
+            location: state.location,
+            baseMaxWeights: state.baseMaxWeights,
+          )
+        : null;
 
     final totalSets = plan?.exercises.fold<int>(0, (s, p) => s + p.sets) ?? 0;
 
@@ -137,9 +158,9 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(plan?.dayTitle ?? 'Workout Plan', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            Text(plan?.dayTitle ?? 'Active Recovery Day', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             Text(
-              plan != null ? 'Block ${plan.mesocycleBlock} • ${plan.phaseName}' : 'Loading...',
+              plan != null ? 'Block ${plan.mesocycleBlock} • ${plan.phaseName}' : 'Rest & Hydration',
               style: const TextStyle(fontSize: 12, color: AppTheme.primaryColor),
             ),
           ],
@@ -169,12 +190,14 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
       ),
       body: Stack(
         children: [
-          if (_isLoading || plan == null)
+          if (_isLoading)
             const Center(child: CircularProgressIndicator(color: AppTheme.primaryColor))
           else
             ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               children: [
+                _buildPlanSelector(state),
+                const SizedBox(height: 10),
                 WorkoutCalendarStrip(
                   selectedDayIndex: _selectedDayIndex,
                   weekNumber: _weekNumber,
@@ -183,9 +206,15 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                   onNextWeek: () => setState(() => _weekNumber++),
                 ),
                 const SizedBox(height: 14),
-                _buildDashboardRow(plan, totalSets),
-                const SizedBox(height: 16),
-                ...plan.exercises.map((p) => _buildExerciseSetCard(p)),
+                if (_selectedPlanMode != 'smart')
+                  ..._buildCustomPlanExercises(state)
+                else if (plan == null)
+                  _buildRestDayCard(state)
+                else ...[
+                  _buildDashboardRow(plan, totalSets),
+                  const SizedBox(height: 16),
+                  ...plan.exercises.map((p) => _buildExerciseSetCard(p)),
+                ],
               ],
             ),
           if (_restRemaining > 0)
@@ -204,6 +233,83 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                 },
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlanSelector(AppState state) {
+    final modes = ['smart', ...state.customPlans.map((p) => p['name'] as String)];
+    return SizedBox(
+      height: 38,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: modes.map((m) {
+          final isSelected = _selectedPlanMode == m;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              label: Text(
+                m == 'smart' ? 'Smart Plan (104w)' : m,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: isSelected ? Colors.black : Colors.white,
+                ),
+              ),
+              selected: isSelected,
+              backgroundColor: const Color(0xFF161922),
+              selectedColor: AppTheme.primaryColor,
+              onSelected: (_) => setState(() => _selectedPlanMode = m),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  List<Widget> _buildCustomPlanExercises(AppState state) {
+    final planData = state.customPlans.firstWhere((p) => p['name'] == _selectedPlanMode);
+    final items = (planData['exercises'] as List<dynamic>? ?? []);
+    return items.map((raw) {
+      final map = raw as Map<String, dynamic>;
+      final id = map['id'] as String;
+      final sets = (map['sets'] as num? ?? 4).toInt();
+      final rest = (map['restSeconds'] as num? ?? 60).toInt();
+      final ex = _allExercises.where((e) => e.id == id).firstOrNull;
+      if (ex == null) return const SizedBox.shrink();
+      return _buildExerciseSetCard(GeneratedExercise(
+        id: ex.id,
+        name: ex.name,
+        tier: 'custom',
+        sets: sets,
+        reps: '10-12',
+        restSeconds: rest,
+        rir: '1-2',
+        suggestedWeightKg: 20.0,
+      ));
+    }).toList();
+  }
+
+  Widget _buildRestDayCard(AppState state) {
+    final dailyWater = (state.weightKg * 35).round();
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF161922),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF29B6F6).withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Active Recovery & Rest Day', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF29B6F6))),
+          const SizedBox(height: 10),
+          Text('• Daily Water Target: $dailyWater ml', style: const TextStyle(fontSize: 14)),
+          const SizedBox(height: 6),
+          const Text('• Activity: 8,000–10,000 steps + 10 min light stretching', style: TextStyle(fontSize: 14)),
+          const SizedBox(height: 6),
+          const Text('• Focus: Sleep 7–9h and hit your daily protein target.', style: TextStyle(fontSize: 14)),
         ],
       ),
     );
@@ -252,8 +358,9 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   }
 
   Widget _buildExerciseSetCard(GeneratedExercise gen) {
-    final ex = _matchExercise(gen);
+    final ex = _swappedExercises[gen.id] ?? _matchExercise(gen);
     final doneSetIndices = _completedSets.putIfAbsent(gen.id, () => {});
+    final nextTarget = AppState.instance.getSuggestedNextTarget(ex.name);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -292,13 +399,46 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(gen.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    Text(ex.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                     Text(
                       '${gen.tier.toUpperCase()} • ${gen.sets} × ${gen.reps} • RIR ${gen.rir}',
                       style: TextStyle(color: Colors.grey[400], fontSize: 12),
                     ),
+                    if (nextTarget != null)
+                      Text('Target: $nextTarget', style: const TextStyle(color: AppTheme.primaryColor, fontSize: 11, fontWeight: FontWeight.w600)),
                   ],
                 ),
+              ),
+              IconButton(
+                tooltip: 'Machine Busy / Swap',
+                icon: const Icon(Icons.swap_horiz_rounded, color: Color(0xFF29B6F6)),
+                onPressed: () {
+                  final alts = _allExercises
+                      .where((e) => e.muscleGroup == ex.muscleGroup && e.id != ex.id)
+                      .take(5)
+                      .toList();
+                  showModalBottomSheet(
+                    context: context,
+                    backgroundColor: const Color(0xFF161922),
+                    builder: (ctx) => ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        Text('Swap: ${ex.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 10),
+                        ...alts.map((alt) => ListTile(
+                              title: Text(alt.name),
+                              subtitle: Text(alt.equipment.join(', ')),
+                              trailing: const Icon(Icons.check_circle_outline, color: AppTheme.primaryColor),
+                              onTap: () {
+                                setState(() => _swappedExercises[gen.id] = alt);
+                                Navigator.pop(ctx);
+                              },
+                            )),
+                      ],
+                    ),
+                  );
+                },
               ),
               IconButton(
                 icon: const Icon(Icons.accessibility_new_rounded, color: AppTheme.primaryColor),
@@ -339,30 +479,61 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
           const SizedBox(height: 10),
           ...List.generate(gen.sets, (idx) {
             final isDone = doneSetIndices.contains(idx);
-            return CheckboxListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              activeColor: AppTheme.primaryColor,
-              value: isDone,
-              title: Text(
-                idx == 0 ? 'Set 1 (Warmup) • ${gen.reps} reps' : 'Set ${idx + 1} • ${gen.reps} reps',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: isDone ? AppTheme.primaryColor : Colors.white,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+            final ctrl = _getWeightCtrl('${gen.id}_$idx', gen.name, gen.suggestedWeightKg, idx == 0);
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      idx == 0 ? 'Set 1 (Warmup) • ${gen.reps}' : 'Set ${idx + 1} • ${gen.reps}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isDone ? AppTheme.primaryColor : Colors.white,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 64,
+                    height: 34,
+                    child: TextFormField(
+                      controller: ctrl,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 13, fontFeatures: [FontFeature.tabularFigures()]),
+                      decoration: const InputDecoration(
+                        suffixText: 'kg',
+                        contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  Checkbox(
+                    activeColor: AppTheme.primaryColor,
+                    value: isDone,
+                    onChanged: (val) {
+                      HapticFeedback.lightImpact();
+                      setState(() {
+                        if (val == true) {
+                          doneSetIndices.add(idx);
+                          final w = double.tryParse(ctrl.text) ?? 20.0;
+                          AppState.instance.addLoggedSet(LoggedSet(
+                            exerciseName: gen.name,
+                            muscleGroup: ex.muscleGroup,
+                            weightKg: w,
+                            reps: 10,
+                            timestamp: DateTime.now(),
+                          ));
+                          _startRestTimer(gen.restSeconds);
+                        } else {
+                          doneSetIndices.remove(idx);
+                        }
+                      });
+                    },
+                  ),
+                ],
               ),
-              onChanged: (val) {
-                HapticFeedback.lightImpact();
-                setState(() {
-                  if (val == true) {
-                    doneSetIndices.add(idx);
-                    _startRestTimer(gen.restSeconds);
-                  } else {
-                    doneSetIndices.remove(idx);
-                  }
-                });
-              },
             );
           }),
         ],

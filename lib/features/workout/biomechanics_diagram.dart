@@ -179,38 +179,55 @@ class _AnatomicalMusclePainter extends CustomPainter {
       ..strokeWidth = 1.2;
 
     final hotGlowPaint = Paint()
-      ..color = const Color(0xFFFF3B30).withValues(alpha: 0.5)
+      ..color = AppTheme.primaryColor.withValues(alpha: 0.5)
       ..style = PaintingStyle.fill
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
 
     final hotPaint = Paint()
-      ..color = const Color(0xFFFF3B30)
+      ..color = AppTheme.primaryColor // Неоново-зелёный — целевая мышца
       ..style = PaintingStyle.fill;
 
     final synergistPaint = Paint()
-      ..color = const Color(0xFFFFC107)
+      ..color = const Color(0xFFFFC107) // Янтарный — синергисты
       ..style = PaintingStyle.fill;
 
-    final stabilizerPaint = Paint()
-      ..color = const Color(0xFF29B6F6)
+    final riskPaint = Paint()
+      ..color = const Color(0xFFFF3B30) // Кораллово-красный — зоны риска
       ..style = PaintingStyle.fill;
 
     for (final entry in musclePaths.entries) {
       final isHot = _isHighlighted(entry.key);
       final isSynergist = !isHot && _isSynergist(entry.key);
-      final isStabilizer = !isHot && !isSynergist && _isStabilizer(entry.key);
+      final isRisk = !isHot && !isSynergist && _isStabilizer(entry.key);
       final paint = isHot
           ? hotPaint
-          : (isSynergist ? synergistPaint : (isStabilizer ? stabilizerPaint : basePaint));
+          : (isSynergist ? synergistPaint : (isRisk ? riskPaint : basePaint));
       for (final path in entry.value) {
         if (isHot) canvas.drawPath(path, hotGlowPaint);
         canvas.drawPath(path, paint);
-        if (!isHot && !isSynergist && !isStabilizer) {
+        if (!isHot && !isSynergist && !isRisk) {
           canvas.drawPath(path, baseStrokePaint);
         }
       }
     }
     canvas.restore();
+
+    // Векторная стрелка силы поверх силуэта
+    final arrowPaint = Paint()
+      ..color = const Color(0xFF29B6F6)
+      ..strokeWidth = 2.5
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    final ax = size.width - 10;
+    if (targetMuscle.contains('back') || targetMuscle.contains('pull')) {
+      canvas.drawLine(Offset(ax, 18), Offset(ax, 52), arrowPaint);
+      canvas.drawLine(Offset(ax, 52), Offset(ax - 5, 45), arrowPaint);
+      canvas.drawLine(Offset(ax, 52), Offset(ax + 5, 45), arrowPaint);
+    } else {
+      canvas.drawLine(Offset(ax, 52), Offset(ax, 18), arrowPaint);
+      canvas.drawLine(Offset(ax, 18), Offset(ax - 5, 25), arrowPaint);
+      canvas.drawLine(Offset(ax, 18), Offset(ax + 5, 25), arrowPaint);
+    }
   }
 
   @override

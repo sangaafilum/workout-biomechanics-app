@@ -19,8 +19,8 @@ class WorkoutCalendarStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const trainingDays = ['Mon', 'Wed', 'Fri', 'Sat'];
-    const trainingDayIndices = [0, 2, 4, 5];
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const trainingIndices = {0, 1, 3, 4};
     final todayIdx = DateTime.now().weekday - 1;
 
     return Column(
@@ -50,17 +50,17 @@ class WorkoutCalendarStrip extends StatelessWidget {
           height: 52,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
-            itemCount: trainingDays.length,
+            itemCount: days.length,
             itemBuilder: (context, idx) {
-              final realDayIdx = trainingDayIndices[idx];
-              final isSelected = selectedDayIndex == realDayIdx;
-              final isDone = realDayIdx < todayIdx;
+              final isSelected = selectedDayIndex == idx;
+              final isTraining = trainingIndices.contains(idx);
+              final isDone = idx < todayIdx && isTraining;
 
               return GestureDetector(
-                onTap: () => onDaySelected(realDayIdx),
+                onTap: () => onDaySelected(idx),
                 child: Container(
-                  width: 68,
-                  margin: const EdgeInsets.only(right: 10),
+                  width: 48,
+                  margin: const EdgeInsets.only(right: 8),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppTheme.primaryColor.withValues(alpha: 0.15)
@@ -75,7 +75,7 @@ class WorkoutCalendarStrip extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        trainingDays[idx],
+                        days[idx],
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -88,7 +88,9 @@ class WorkoutCalendarStrip extends StatelessWidget {
                         height: 6,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: isDone ? AppTheme.primaryColor : const Color(0xFF29B6F6),
+                          color: isDone
+                              ? AppTheme.primaryColor
+                              : (isTraining ? const Color(0xFF29B6F6) : Colors.grey[700]),
                         ),
                       ),
                     ],

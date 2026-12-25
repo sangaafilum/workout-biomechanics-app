@@ -286,7 +286,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       );
                       return;
                     }
-                    await AppState.instance.addCustomPlan(name, _customSelectedIds.toList());
+                    await AppState.instance.addCustomPlan(
+                      name,
+                      _customSelectedIds.map((id) => {'id': id, 'sets': 4, 'restSeconds': 60, 'supersetWithNext': false}).toList(),
+                    );
                     setState(() {
                       _activePlanName = name;
                       _customPlanNameCtrl.clear();

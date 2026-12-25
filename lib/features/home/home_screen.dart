@@ -73,7 +73,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ? 'Muscle'
         : (state.goal == 'fatLoss' ? 'Fat Loss' : 'Balance');
 
-    return Container(
+    return GestureDetector(
+      onTap: () => _showQuickSwitchSheet(context, state),
+      child: Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -112,6 +114,84 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
+      ),
+    ),
+    );
+  }
+
+  void _showQuickSwitchSheet(BuildContext context, AppState state) {
+    String loc = state.location;
+    String goal = state.goal;
+    double weight = state.weightKg;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF161922),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Quick Switch', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'gym', label: Text('Gym')),
+                  ButtonSegment(value: 'home', label: Text('Home')),
+                ],
+                selected: {loc},
+                onSelectionChanged: (v) => setModal(() => loc = v.first),
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'hypertrophy', label: Text('Muscle')),
+                  ButtonSegment(value: 'fatLoss', label: Text('Fat Loss')),
+                  ButtonSegment(value: 'balance', label: Text('Balance')),
+                ],
+                selected: {goal},
+                onSelectionChanged: (v) => setModal(() => goal = v.first),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Text('Weight: '),
+                  Expanded(
+                    child: Slider(
+                      value: weight,
+                      min: 40,
+                      max: 150,
+                      divisions: 110,
+                      onChanged: (v) => setModal(() => weight = v),
+                    ),
+                  ),
+                  Text('${weight.round()} kg', style: const TextStyle(fontWeight: FontWeight.bold)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: AppTheme.primaryColor, foregroundColor: Colors.black),
+                  onPressed: () async {
+                    await state.saveProfile(
+                      gender: state.gender,
+                      location: loc,
+                      goal: goal,
+                      age: state.age,
+                      heightCm: state.heightCm,
+                      weightKg: weight,
+                    );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  child: const Text('Apply', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
