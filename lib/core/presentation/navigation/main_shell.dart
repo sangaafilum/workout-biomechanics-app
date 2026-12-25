@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../localization/app_locale.dart';
 import '../../../features/home/home_screen.dart';
 import '../../../features/knowledge/knowledge_screen.dart';
 import '../../../features/nutrition/nutrition_screen.dart';
@@ -33,12 +34,12 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.fitness_center_rounded), label: 'Workouts'),
-          BottomNavigationBarItem(icon: Icon(Icons.restaurant_rounded), label: 'Nutrition'),
-          BottomNavigationBarItem(icon: Icon(Icons.insights_rounded), label: 'Progress'),
-          BottomNavigationBarItem(icon: Icon(Icons.menu_book_rounded), label: 'Knowledge'),
+        items: [
+          BottomNavigationBarItem(icon: const Icon(Icons.home_rounded), label: AppStrings.t('nav_home')),
+          BottomNavigationBarItem(icon: const Icon(Icons.fitness_center_rounded), label: AppStrings.t('nav_workouts')),
+          BottomNavigationBarItem(icon: const Icon(Icons.restaurant_rounded), label: AppStrings.t('nav_nutrition')),
+          BottomNavigationBarItem(icon: const Icon(Icons.insights_rounded), label: AppStrings.t('nav_progress')),
+          BottomNavigationBarItem(icon: const Icon(Icons.menu_book_rounded), label: AppStrings.t('nav_knowledge')),
         ],
       ),
     );

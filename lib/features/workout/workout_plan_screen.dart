@@ -32,6 +32,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   String _selectedPlanMode = 'smart'; // 'smart' | custom plan name
 
   Timer? _restTimer;
+  DateTime? _restEndTime;
   int _restRemaining = 0;
   int _restTotal = 45;
 
@@ -120,17 +121,20 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
 
   void _startRestTimer(int seconds) {
     _restTimer?.cancel();
+    _restEndTime = DateTime.now().add(Duration(seconds: seconds));
     setState(() {
       _restTotal = seconds;
       _restRemaining = seconds;
     });
     _restTimer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (_restRemaining <= 1) {
+      final rem = _restEndTime!.difference(DateTime.now()).inSeconds;
+      if (rem <= 0) {
         t.cancel();
-        HapticFeedback.mediumImpact();
+        SystemSound.play(SystemSoundType.alert);
+        HapticFeedback.heavyImpact();
         if (mounted) setState(() => _restRemaining = 0);
       } else if (mounted) {
-        setState(() => _restRemaining--);
+        setState(() => _restRemaining = rem);
       }
     });
   }
@@ -268,6 +272,33 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
             ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               children: [
+                if (!state.hasSeenTour)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF16181D),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFA78BFA)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Tip: Tap weight (85.0 kg) for wheel picker | Tap checkbox for rest timer | Tap swap icon for alternatives.',
+                            style: TextStyle(fontSize: 12, color: Colors.white),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                          onPressed: () {
+                            state.markTourSeen();
+                            setState(() {});
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
                 _buildContextPanel(state),
                 const SizedBox(height: 10),
                 _buildReadinessBanner(state),

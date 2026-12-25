@@ -19,6 +19,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   double _age = 26;
   double _heightCm = 178;
   double _weightKg = 78;
+  bool _acceptedDisclaimer = false;
 
   double get _bmr {
     final base = 10 * _weightKg + 6.25 * _heightCm - 5 * _age;
@@ -124,14 +125,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            activeColor: AppTheme.primaryColor,
+            value: _acceptedDisclaimer,
+            onChanged: (v) => setState(() => _acceptedDisclaimer = v ?? false),
+            title: Text(
+              isRu
+                  ? 'Я понимаю, что BioFit носит информационный характер и не заменяет консультацию врача.'
+                  : 'I understand BioFit is for informational purposes only. Consult a physician before starting.',
+              style: const TextStyle(fontSize: 12, color: Color(0xFFA1A1AA)),
+            ),
+          ),
+          const SizedBox(height: 16),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: AppTheme.primaryColor,
               foregroundColor: Colors.black,
               padding: const EdgeInsets.symmetric(vertical: 16),
             ),
-            onPressed: () async {
+            onPressed: !_acceptedDisclaimer
+                ? null
+                : () async {
               await AppState.instance.saveProfile(
                 gender: _gender,
                 location: _location,

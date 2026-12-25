@@ -52,6 +52,7 @@ class AppState extends ChangeNotifier {
   int _rolloverExcessKcal = 0;
   bool _isDeload = false;
   bool _isPro = true;
+  bool _hasSeenTour = false;
   String _experienceLevel = 'Intermediate'; // 'Beginner' | 'Intermediate' | 'Pro'
   String _readinessState = 'In Rhythm'; // 'In Rhythm' | 'Break 1-2w' | 'Break >2w' | '2nd Day'
   int _currentWeek = 1;
@@ -115,8 +116,31 @@ class AppState extends ChangeNotifier {
     await prefs.setInt('consumedCarbsToday', 0);
     notifyListeners();
   }
+
+  Future<void> resetAllData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    _isOnboarded = false;
+    _consumedCaloriesToday = 0;
+    _consumedProteinToday = 0;
+    _consumedFatToday = 0;
+    _consumedCarbsToday = 0;
+    _rolloverExcessKcal = 0;
+    _loggedSets = [];
+    _customPlans = [];
+    _currentWeek = 1;
+    notifyListeners();
+  }
   bool get isDeload => _isDeload;
   bool get isPro => _isPro;
+  bool get hasSeenTour => _hasSeenTour;
+
+  Future<void> markTourSeen() async {
+    _hasSeenTour = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('hasSeenTour', true);
+    notifyListeners();
+  }
   String get experienceLevel => _experienceLevel;
   String get readinessState => _readinessState;
 
