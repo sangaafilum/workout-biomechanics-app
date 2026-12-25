@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  static const Color primaryColor = Color(0xFF00E676); // Energetic Green
-  static const Color secondaryColor = Color(0xFF2979FF); // Electric Blue
-  static const Color accentOrange = Color(0xFFFF9100); // Warning / Fat Loss
-  static const Color darkBackground = Color(0xFF0F1115);
-  static const Color darkSurface = Color(0xFF1A1D24);
-  static const Color darkCard = Color(0xFF222630);
+  static const Color primaryColor = Color(0xFF00E676);
+  static const Color secondaryColor = Color(0xFF29B6F6);
+  static const Color accentOrange = Color(0xFFFFAB00);
+  static const Color darkBackground = Color(0xFF090B10);
+  static const Color darkSurface = Color(0xFF131722);
+  static const Color darkCard = Color(0xFF131722);
 
   static ThemeData get darkTheme {
     return ThemeData(
@@ -17,13 +17,22 @@ class AppTheme {
         primary: primaryColor,
         secondary: secondaryColor,
         surface: darkSurface,
-        error: Color(0xFFFF5252),
+        error: Color(0xFFFF3B30),
       ),
       cardTheme: CardThemeData(
         color: darkCard,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: const Color(0xFF1A1F2E),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
         ),
       ),
       appBarTheme: const AppBarTheme(

@@ -64,6 +64,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
             segments: const [
               ButtonSegment(value: 'hypertrophy', label: Text('Muscle')),
               ButtonSegment(value: 'fatLoss', label: Text('Fat Loss')),
+              ButtonSegment(value: 'recomp', label: Text('Cut / Recomp')),
               ButtonSegment(value: 'balance', label: Text('Balance')),
             ],
             selected: {_goal},

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/presentation/theme/app_theme.dart';
 import '../../core/state/app_state.dart';
+import '../workout/biomechanics_diagram.dart';
 
 class ProgressScreen extends StatelessWidget {
   const ProgressScreen({super.key});
@@ -109,6 +110,10 @@ class ProgressScreen extends StatelessWidget {
   }
 
   Widget _buildMuscleHeatmapCard(Map<String, double> load) {
+    final topMuscle = load.entries.isEmpty
+        ? 'chest'
+        : (load.entries.reduce((a, b) => a.value >= b.value ? a : b)).key;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -116,15 +121,29 @@ class ProgressScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Weekly Muscle Heatmap',
+              'Weekly Muscle Heatmap & Recovery',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
+            BiomechanicsDiagram(
+              muscleGroup: topMuscle,
+              forceVector: 'Weekly peak load',
+            ),
+            const SizedBox(height: 14),
             ...load.entries.map((entry) {
               final percent = (entry.value * 100).round();
-              final color = entry.value >= 0.75
-                  ? AppTheme.primaryColor
-                  : (entry.value >= 0.4 ? AppTheme.secondaryColor : AppTheme.accentOrange);
+              final Color color;
+              final String status;
+              if (entry.value < 0.4) {
+                color = AppTheme.primaryColor;
+                status = 'Ready';
+              } else if (entry.value < 0.8) {
+                color = const Color(0xFFFFAB00);
+                status = 'Adapting';
+              } else {
+                color = const Color(0xFFFF3B30);
+                status = 'Recovering (~24h)';
+              }
 
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -135,7 +154,7 @@ class ProgressScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w500)),
-                        Text('$percent%', style: TextStyle(color: color, fontWeight: FontWeight.bold)),
+                        Text('$percent% • $status', style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12)),
                       ],
                     ),
                     const SizedBox(height: 4),

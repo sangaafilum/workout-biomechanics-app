@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/data/datasources/json_exercise_loader.dart';
@@ -34,7 +35,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   int _restTotal = 45;
 
   final Map<String, Set<int>> _completedSets = {};
-  final Map<String, TextEditingController> _weightControllers = {};
+  final Map<String, double> _setWeights = {};
   final Map<String, ExerciseItem> _swappedExercises = {};
 
   @override
@@ -60,9 +61,6 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
   @override
   void dispose() {
     _restTimer?.cancel();
-    for (final c in _weightControllers.values) {
-      c.dispose();
-    }
     super.dispose();
   }
 
@@ -91,6 +89,7 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     final words = gen.name.toLowerCase().split(RegExp(r'[^a-z]+')).where((w) => w.length > 3).toList();
     for (final ex in _allExercises) {
       final lower = ex.name.toLowerCase();
+      if (lower.contains('stretch')) continue;
       if (words.any((w) => lower.contains(w))) return ex;
     }
     return ExerciseItem(
@@ -124,13 +123,74 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
     });
   }
 
-  TextEditingController _getWeightCtrl(String key, String exerciseName, double suggestedWeight, bool isWarmup) {
-    return _weightControllers.putIfAbsent(key, () {
+  double _getSetWeight(String key, String exerciseName, double suggestedWeight, bool isWarmup) {
+    return _setWeights.putIfAbsent(key, () {
       final last = AppState.instance.getLastSetForExercise(exerciseName);
       final base = last != null ? last.weightKg : suggestedWeight;
-      final w = isWarmup ? ((base * 0.5 / 2.5).round() * 2.5).clamp(5.0, 200.0) : base;
-      return TextEditingController(text: w.toStringAsFixed(1));
+      return isWarmup ? ((base * 0.5 / 2.5).round() * 2.5).clamp(5.0, 200.0) : base;
     });
+  }
+
+  void _showWeightPicker(String key, double currentWeight) {
+    int selectedIdx = (currentWeight * 2).round().clamp(0, 600);
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF161922),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) => SizedBox(
+          height: 280,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        setModal(() => selectedIdx = (selectedIdx - 5).clamp(0, 600));
+                        setState(() => _setWeights[key] = selectedIdx * 0.5);
+                      },
+                      child: const Text('-2.5 kg', style: TextStyle(color: Color(0xFF29B6F6))),
+                    ),
+                    Text(
+                      '${(selectedIdx * 0.5).toStringAsFixed(1)} kg',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        setModal(() => selectedIdx = (selectedIdx + 5).clamp(0, 600));
+                        setState(() => _setWeights[key] = selectedIdx * 0.5);
+                      },
+                      child: const Text('+2.5 kg', style: TextStyle(color: Color(0xFF29B6F6))),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: CupertinoPicker(
+                  scrollController: FixedExtentScrollController(initialItem: selectedIdx),
+                  itemExtent: 36,
+                  onSelectedItemChanged: (idx) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _setWeights[key] = idx * 0.5);
+                  },
+                  children: List.generate(
+                    601,
+                    (i) => Center(
+                      child: Text(
+                        '${(i * 0.5).toStringAsFixed(1)} kg',
+                        style: const TextStyle(color: Colors.white, fontSize: 16),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -479,7 +539,8 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
           const SizedBox(height: 10),
           ...List.generate(gen.sets, (idx) {
             final isDone = doneSetIndices.contains(idx);
-            final ctrl = _getWeightCtrl('${gen.id}_$idx', gen.name, gen.suggestedWeightKg, idx == 0);
+            final key = '${gen.id}_$idx';
+            final weight = _getSetWeight(key, gen.name, gen.suggestedWeightKg, idx == 0);
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
@@ -494,18 +555,23 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                       ),
                     ),
                   ),
-                  SizedBox(
-                    width: 64,
-                    height: 34,
-                    child: TextFormField(
-                      controller: ctrl,
-                      keyboardType: TextInputType.number,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 13, fontFeatures: [FontFeature.tabularFigures()]),
-                      decoration: const InputDecoration(
-                        suffixText: 'kg',
-                        contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                        border: OutlineInputBorder(),
+                  GestureDetector(
+                    onTap: () => _showWeightPicker(key, weight),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0D0F14),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFF252A37)),
+                      ),
+                      child: Text(
+                        '${weight.toStringAsFixed(1)} kg',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.primaryColor,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                   ),
@@ -517,11 +583,10 @@ class _WorkoutPlanScreenState extends State<WorkoutPlanScreen> {
                       setState(() {
                         if (val == true) {
                           doneSetIndices.add(idx);
-                          final w = double.tryParse(ctrl.text) ?? 20.0;
                           AppState.instance.addLoggedSet(LoggedSet(
                             exerciseName: gen.name,
                             muscleGroup: ex.muscleGroup,
-                            weightKg: w,
+                            weightKg: weight,
                             reps: 10,
                             timestamp: DateTime.now(),
                           ));

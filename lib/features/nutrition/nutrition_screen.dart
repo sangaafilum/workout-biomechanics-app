@@ -51,6 +51,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
   List<FoodItem> _usdaFoods = [];
   String _usdaQuery = '';
   String _selectedFoodTag = 'All';
+  int _planningDays = 1;
 
   @override
   void initState() {
@@ -203,10 +204,103 @@ class _NutritionScreenState extends State<NutritionScreen> {
             children: [
               _buildMacroDashboard(state),
               const SizedBox(height: 16),
+          if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty ||
+              _fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty ||
+              _fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty ||
+              _fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+            Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFAB00).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFFAB00).withValues(alpha: 0.5)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Missing Groceries ($_planningDays-Day Plan)',
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFFFAB00)),
+                  ),
+                  const SizedBox(height: 4),
+                  if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty)
+                    Text('• Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty)
+                    Text('• Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty)
+                    Text('• Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
+                  if (_fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+                    Text('• Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
+                ],
+              ),
+            ),
               _buildScannerInputCard(),
               const SizedBox(height: 16),
+          if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty ||
+              _fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty ||
+              _fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty ||
+              _fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+            Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFAB00).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFFAB00).withValues(alpha: 0.5)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Missing Groceries ($_planningDays-Day Plan)',
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFFFAB00)),
+                  ),
+                  const SizedBox(height: 4),
+                  if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty)
+                    Text('• Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty)
+                    Text('• Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty)
+                    Text('• Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
+                  if (_fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+                    Text('• Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
+                ],
+              ),
+            ),
               _buildUsdaSearchCard(),
               const SizedBox(height: 16),
+          if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty ||
+              _fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty ||
+              _fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty ||
+              _fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+            Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFAB00).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFFAB00).withValues(alpha: 0.5)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Missing Groceries ($_planningDays-Day Plan)',
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFFFAB00)),
+                  ),
+                  const SizedBox(height: 4),
+                  if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty)
+                    Text('• Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty)
+                    Text('• Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty)
+                    Text('• Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
+                  if (_fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+                    Text('• Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
+                ],
+              ),
+            ),
               _buildFridgeBuilderCard(meals),
             ],
           ),
@@ -507,6 +601,16 @@ class _NutritionScreenState extends State<NutritionScreen> {
               ),
             ],
           ),
+          const SizedBox(height: 10),
+          SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(value: 1, label: Text('1 Day')),
+              ButtonSegment(value: 3, label: Text('3 Days')),
+              ButtonSegment(value: 7, label: Text('7 Days')),
+            ],
+            selected: {_planningDays},
+            onSelectionChanged: (v) => setState(() => _planningDays = v.first),
+          ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -519,6 +623,37 @@ class _NutritionScreenState extends State<NutritionScreen> {
             }).toList(),
           ),
           const SizedBox(height: 16),
+          if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty ||
+              _fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty ||
+              _fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty ||
+              _fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+            Container(
+              margin: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFAB00).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFFAB00).withValues(alpha: 0.5)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Missing Groceries ($_planningDays-Day Plan)',
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFFFAB00)),
+                  ),
+                  const SizedBox(height: 4),
+                  if (_fridgeFoods.where((f) => f.proteinPer100g > 15).isEmpty)
+                    Text('• Protein (Chicken/Eggs): ~${(0.6 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.carbsPer100g > 20).isEmpty)
+                    Text('• Complex Carbs (Buckwheat/Rice): ~${(0.3 * _planningDays).toStringAsFixed(1)} kg'),
+                  if (_fridgeFoods.where((f) => f.fatPer100g > 15 && f.proteinPer100g <= 15).isEmpty)
+                    Text('• Healthy Fats (Olive Oil/Nuts): ~${(40 * _planningDays)} g'),
+                  if (_fridgeFoods.where((f) => f.caloriesPer100g < 60).isEmpty)
+                    Text('• Fresh Veggies: ~${(0.5 * _planningDays).toStringAsFixed(1)} kg'),
+                ],
+              ),
+            ),
           ...meals.map((m) => Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(12),
@@ -563,7 +698,35 @@ class _NutritionScreenState extends State<NutritionScreen> {
                     const SizedBox(height: 4),
                     Text(m.tip, style: TextStyle(fontSize: 11, color: Colors.grey[400])),
                     const SizedBox(height: 6),
-                    ...m.items.map((p) => Text('• ${p.food.name}: ${p.grams}g (${p.kcal} kcal)', style: const TextStyle(fontSize: 13))),
+                    ...m.items.map(
+                      (p) => Row(
+                        children: [
+                          Expanded(
+                            child: Text('• ${p.food.name}: ${p.grams}g (${p.kcal} kcal)', style: const TextStyle(fontSize: 13)),
+                          ),
+                          IconButton(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            tooltip: 'Swap ingredient',
+                            icon: const Icon(Icons.autorenew_rounded, size: 16, color: Color(0xFF29B6F6)),
+                            onPressed: () {
+                              final alts = _foodDataSource
+                                  .getAll()
+                                  .where((f) => f.category == p.food.category && f.id != p.food.id)
+                                  .toList();
+                              if (alts.isEmpty) return;
+                              final next = alts.first;
+                              setState(() {
+                                _fridgeFoods.removeWhere((f) => f.id == p.food.id);
+                                if (!_fridgeFoods.any((f) => f.id == next.id)) {
+                                  _fridgeFoods.add(next);
+                                }
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               )),
